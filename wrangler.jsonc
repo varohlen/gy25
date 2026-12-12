@@ -1,0 +1,15 @@
+{
+	// Cloudflare Pages-projektet gy25. När filen finns är den källan för projektets inställningar,
+	// i stället för kontrollpanelen. Värdena nedan är hämtade ur panelen (wrangler pages download config).
+	"name": "gy25",
+	"pages_build_output_dir": "./dist",
+	"compatibility_date": "2024-12-19",
+	"env": {
+		"production": {
+			"vars": { "NODE_VERSION": "22" },
+			// Besöksstatistiken, gemensam för Viktors projekt. Se repot besok. Bara i produktion,
+			// så att förhandsvisningar inte räknas.
+			"analytics_engine_datasets": [{ "binding": "BESOK", "dataset": "besok" }]
+		}
+	}
+}

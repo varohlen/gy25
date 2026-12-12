@@ -1,5 +1,6 @@
-# Cloudflare Pages: gäller statiska tillgångar. Sidor som renderas av
-# _worker.js (/compare/*) får samma headers via src/middleware.ts.
+# Cloudflare Pages: gäller filer som serveras direkt. Sidorna går genom
+# _worker.js (public/_routes.json) och får samma headers i workern
+# (src/utils/security-headers.ts).
 /*
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY

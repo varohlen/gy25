@@ -2,8 +2,9 @@
 
 gy25.se är en statisk webbplats som gör Skolverkets läroplansdata lättare att läsa,
 med GY25-ämnen och nivåer, GY11-kurser och jämförelser mellan systemen.
-Produktionsdomänen är https://gy25.se. Bygget använder Cloudflare-adapter;
-Cloudflare-projektnamn och deploy-skript finns inte angivna i repot.
+Produktionsdomänen är https://gy25.se. Bygget använder Cloudflare-adapter och
+publiceras som Cloudflare Pages-projektet `gy25` (Git-integration, inget deploy-skript).
+`wrangler.jsonc` är källan för projektets inställningar och bindningar, inte kontrollpanelen.
 
 ## Arbetsplats
 
@@ -83,6 +84,21 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - Det finns ingen automatisk datasynk. En schemalagd T3-uppgift på server1 kör
   `pnpm check-updates` och frågar användaren om en uppdatering ska köras när
   Skolverket har ändrat något. Synken körs sedan manuellt enligt punkterna ovan.
+
+## Besöksstatistik
+
+gy25.se är inkopplad i Viktors besöksstatistik (repot `besok`, sajt-id `gy25`). Designen står i `besok/DESIGN.md`.
+
+- **Inget om besökaren.** Ingen IP-adress, hel user agent, hash, id eller kaka. Inget skript i webbläsaren.
+  Om-sidan säger vad som räknas.
+- Workern räknar varje HTML-sida (status 200) när svaret lämnar den och skriver en rad till Analytics Engine
+  (`src/worker/raknare.ts`, ingång i `src/worker/index.ts` via `workerEntryPoint`).
+- Därför går alla sidor, också de förrenderade, genom `_worker.js` (`public/_routes.json`). Byggfiler och bilder
+  går direkt till filerna. Svar från workern får inte `_headers` eller `_redirects`: säkerhetsheaders sätts i
+  workern (`src/utils/security-headers.ts`), och adresser i `public/_redirects` måste stå i `exclude`. Ett test vaktar båda.
+- Bindningen `BESOK` finns bara i `env.production` i `wrangler.jsonc`. Lokalt och i förhandsvisningar räknas inget.
+- Inga händelser och ingen signal från sidan: sajten har ingen service worker och inga sidbyten i webbläsaren.
+- `src/worker/besok.ts` är en kopia från `besok/modul/besok.ts`. Ändra den där och kopiera med `pnpm kopiera`.
 
 ## Gotchas
 
