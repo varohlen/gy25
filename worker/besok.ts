@@ -1,0 +1,255 @@
+/**
+ * besok: räknar sidvisningar och händelser på servern, utan att spara något om besökaren.
+ *
+ * Samma fil används i alla projekt, så att raderna har samma format överallt. Källan finns i repot `besok`
+ * (`modul/besok.ts`). Ändra den där och kopiera den sedan till projekten med `pnpm kopiera`.
+ *
+ * Det som sparas per rad: sajt, sökväg, land, referensdomän, grov enhetstyp och om det är en bot.
+ * Aldrig IP-adress, hela user agent-strängen, något hashvärde eller något id. Inga kakor.
+ *
+ * Filen har inga beroenden och använder bara webbstandarder, så den kör i en Worker, i SvelteKit på
+ * Cloudflare och i Node (testerna).
+ */
+
+/** Formatets version. Höj den bara om fältens ordning eller betydelse ändras. Panelen läser den. */
+export const FORMAT = 1;
+
+/** Det enda vi använder av Workers Analytics Engine. Skrivs ut här så att modulen inte behöver Cloudflares typer. */
+export interface Dataset {
+	writeDataPoint(punkt: { indexes?: string[]; blobs?: string[]; doubles?: number[] }): void;
+}
+
+export type Typ = 'sida' | 'handelse';
+/** Var raden kommer ifrån: servern svarade på en HTML-sida, eller sidan skickade en signal (`/api/sida`, `/api/handelse`). */
+export type Signal = 'server' | 'klient';
+export type Enhet = 'mobil' | 'surfplatta' | 'dator' | 'okand';
+
+/** En rad i datasetet, innan den blir en datapunkt. */
+export interface Rad {
+	sajt: string;
+	typ: Typ;
+	signal: Signal;
+	/** Sökvägen utan frågedel, till exempel `/skog`. */
+	sokvag: string;
+	/** Tvåställig landskod ur `request.cf.country`, eller `XX`. */
+	land: string;
+	/** Referensdomänen vid en ingång utifrån (`google.com`), `direkt` utan referens, annars tom. */
+	kalla: string;
+	enhet: Enhet;
+	/** Händelsens namn, tom för en sida. */
+	handelse: string;
+	/** 1 om raden är en ingång utifrån, alltså början på ett besök. */
+	ingang: 0 | 1;
+	/** 1 om user agent ser ut som en bot. */
+	bot: 0 | 1;
+}
+
+/**
+ * Raden som datapunkt. Ordningen är formatet: ändra den aldrig utan att höja `FORMAT` och panelens frågor.
+ *
+ * | fält    | innehåll  |
+ * | ------- | --------- |
+ * | index1  | sajt      |
+ * | blob1   | sajt      |
+ * | blob2   | typ       |
+ * | blob3   | sökväg    |
+ * | blob4   | land      |
+ * | blob5   | källa     |
+ * | blob6   | enhet     |
+ * | blob7   | händelse  |
+ * | blob8   | signal    |
+ * | double1 | 1 (antal) |
+ * | double2 | ingång    |
+ * | double3 | bot       |
+ * | double4 | format    |
+ */
+export function datapunkt(rad: Rad): { indexes: string[]; blobs: string[]; doubles: number[] } {
+	return {
+		indexes: [rad.sajt],
+		blobs: [rad.sajt, rad.typ, rad.sokvag, rad.land, rad.kalla, rad.enhet, rad.handelse, rad.signal],
+		doubles: [1, rad.ingang, rad.bot, FORMAT]
+	};
+}
+
+/** Längsta sökväg som sparas. Längre sökvägar kortas. */
+const MAX_SOKVAG = 200;
+
+/** Sökvägen utan frågedel och fragment, kortad och utan avslutande snedstreck. Ogiltigt blir `null`. */
+export function rensaSokvag(sokvag: string): string | null {
+	if (typeof sokvag !== 'string' || !sokvag.startsWith('/') || sokvag.startsWith('//')) return null;
+	let s = sokvag.split(/[?#]/, 1)[0];
+	try {
+		s = decodeURIComponent(s);
+	} catch {
+		// Behåll den kodade formen.
+	}
+	// Inga styrtecken i datasetet.
+	s = s.replace(/[\u0000-\u001f\u007f]/g, '');
+	if (s.length > 1) s = s.replace(/\/+$/, '');
+	return s.slice(0, MAX_SOKVAG) || '/';
+}
+
+/**
+ * Kända botar och verktyg. En enkel lista räcker: den fångar de som säger vad de är.
+ * Antagande: `request.cf` har ingen botpoäng på alla planer, så vi läser inte den.
+ */
+const BOT =
+	/bot\b|bot\/|crawl|spider|slurp|archiver|scrap|fetch|preview|monitor|uptime|pingdom|lighthouse|pagespeed|headless|phantom|puppeteer|playwright|selenium|curl\/|wget|python|httpx|aiohttp|go-http|java\/|okhttp|axios|node-fetch|undici|libwww|feed|rss|validator|facebookexternalhit|whatsapp|telegram|discord|slack|embedly|quora|pinterest|bingpreview|yandex|baidu|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|chatgpt|claude|anthropic|perplexity|ccbot|cohere|amazonbot|applebot|google-inspectiontool|googleother/i;
+
+/** True om user agent saknas eller ser ut som en bot. */
+export function arBot(ua: string | null): boolean {
+	if (!ua || ua.length < 20) return true;
+	return BOT.test(ua);
+}
+
+/**
+ * Grov enhetstyp ur user agent och `Sec-CH-UA-Mobile`. Strängen sparas inte.
+ * iPad med iPadOS säger sig vara en Mac och räknas därför som dator.
+ */
+export function enhet(ua: string | null, mobilTips: string | null): Enhet {
+	if (mobilTips === '?1') return 'mobil';
+	if (!ua) return 'okand';
+	if (/iPad|Tablet|Silk|Kindle|PlayBook|Android(?!.*Mobi)/i.test(ua)) return 'surfplatta';
+	if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) return 'mobil';
+	if (/Windows|Macintosh|X11|Linux|CrOS/i.test(ua)) return 'dator';
+	return 'okand';
+}
+
+/** Domänen utan `www.`, eller `null`. */
+function doman(url: string | null): string | null {
+	if (!url) return null;
+	try {
+		return new URL(url).hostname.replace(/^www\./, '').toLowerCase() || null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Är sidladdningen en ingång utifrån, och i så fall varifrån?
+ *
+ * `Sec-Fetch-Site` avgör när den finns: `none` är en adress som skrevs in eller ett bokmärke, `cross-site` och
+ * `same-site` en länk från en annan sajt (`same-site` är en annan underdomän). Annars jämförs referensen med sajtens domän.
+ */
+export function ingang(request: Request): { ingang: 0 | 1; kalla: string } {
+	const egen = doman(request.url);
+	const ref = doman(request.headers.get('referer'));
+	const plats = request.headers.get('sec-fetch-site');
+	const utifran = plats ? plats !== 'same-origin' : ref !== egen;
+	if (!utifran) return { ingang: 0, kalla: '' };
+	if (!ref || ref === egen) return { ingang: 1, kalla: 'direkt' };
+	return { ingang: 1, kalla: ref };
+}
+
+/** Landskoden ur `request.cf.country`. Den finns bara på Cloudflare. */
+function land(request: Request): string {
+	const cf = (request as Request & { cf?: { country?: unknown } }).cf;
+	return typeof cf?.country === 'string' && /^[A-Z0-9]{2}$/.test(cf.country) ? cf.country : 'XX';
+}
+
+/** Det som är lika för alla rader från samma anrop: land, enhet och bot. */
+function grund(request: Request): Pick<Rad, 'land' | 'enhet' | 'bot'> {
+	const ua = request.headers.get('user-agent');
+	return { land: land(request), enhet: enhet(ua, request.headers.get('sec-ch-ua-mobile')), bot: arBot(ua) ? 1 : 0 };
+}
+
+/** Förhandsladdningar (prefetch, prerender) är inga visningar. */
+function forhand(request: Request): boolean {
+	const syfte = `${request.headers.get('sec-purpose') ?? ''} ${request.headers.get('purpose') ?? ''}`;
+	return /prefetch|prerender/i.test(syfte);
+}
+
+/**
+ * Raden för ett svar på en sidladdning, eller `null` om svaret inte är en HTML-sida som en människa bad om.
+ * Räknas bara: GET, `Sec-Fetch-Dest: document` (eller inget sådant huvud och `Accept: text/html`), status 200
+ * och `Content-Type: text/html`. En service worker som hämtar sidan för att cacha den räknas alltså inte.
+ */
+export function sidrad(request: Request, svar: Response, sajt: string): Rad | null {
+	if (request.method !== 'GET' || svar.status !== 200) return null;
+	if (!(svar.headers.get('content-type') ?? '').includes('text/html')) return null;
+	const mal = request.headers.get('sec-fetch-dest');
+	if (mal ? mal !== 'document' : !(request.headers.get('accept') ?? '').includes('text/html')) return null;
+	if (forhand(request)) return null;
+	const sokvag = rensaSokvag(new URL(request.url).pathname);
+	if (!sokvag) return null;
+	return { sajt, typ: 'sida', signal: 'server', sokvag, handelse: '', ...ingang(request), ...grund(request) };
+}
+
+/** Skriver raden. Statistiken får aldrig fälla sajten, så fel sväljs. */
+export function skriv(dataset: Dataset | undefined, rad: Rad | null): void {
+	if (!dataset || !rad) return;
+	try {
+		dataset.writeDataPoint(datapunkt(rad));
+	} catch {
+		// Hellre en rad för lite än en sida som inte visas.
+	}
+}
+
+/** Räknar svaret om det är en sida. Anropas efter att svaret är klart, till exempel i en Worker eller `handle`. */
+export function raknaSida(dataset: Dataset | undefined, request: Request, svar: Response, sajt: string): void {
+	try {
+		skriv(dataset, sidrad(request, svar, sajt));
+	} catch {
+		// Som ovan.
+	}
+}
+
+/** Sökvägarna för signalerna från sidan. Orden analytics, track och collect undviks med flit. */
+export const SIGNALER = { sida: '/api/sida', handelse: '/api/handelse' } as const;
+
+/** Största signal som läses. En signal är en sökväg eller ett händelsenamn. */
+const MAX_KROPP = 512;
+
+/**
+ * Tar emot en signal från sidan: `POST /api/sida` med `{ "s": "/skog", "f": 1 }` (f = första sidan i den här
+ * sidladdningen) eller `POST /api/handelse` med `{ "h": "klart-vax" }`. Bara händelser i `handelser` räknas.
+ *
+ * Svarar `null` om adressen inte är en signal, så att anroparen kan gå vidare. Annars 204, också när signalen
+ * inte räknades: sidan har ingen nytta av att veta varför.
+ */
+export async function taEmot(
+	dataset: Dataset | undefined,
+	request: Request,
+	sajt: string,
+	handelser: readonly string[]
+): Promise<Response | null> {
+	const { pathname } = new URL(request.url);
+	if (pathname !== SIGNALER.sida && pathname !== SIGNALER.handelse) return null;
+	if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
+	try {
+		const rad = signalrad(request, await lasKropp(request), sajt, handelser, pathname === SIGNALER.sida ? 'sida' : 'handelse');
+		skriv(dataset, rad);
+	} catch {
+		// Som i skriv.
+	}
+	return new Response(null, { status: 204 });
+}
+
+async function lasKropp(request: Request): Promise<unknown> {
+	const text = await request.text();
+	if (text.length > MAX_KROPP) return null;
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
+
+/** Raden för en signal, eller `null` om den inte ska räknas. Ren funktion, så att den går att testa. */
+export function signalrad(request: Request, kropp: unknown, sajt: string, handelser: readonly string[], typ: Typ): Rad | null {
+	// Bara från sajten själv. En annan sajt kan inte fylla på räknaren.
+	const ursprung = request.headers.get('origin');
+	if (ursprung && ursprung !== new URL(request.url).origin) return null;
+	if (request.headers.get('sec-fetch-site') === 'cross-site') return null;
+	if (!kropp || typeof kropp !== 'object') return null;
+	const k = kropp as Record<string, unknown>;
+	if (typ === 'sida') {
+		const sokvag = typeof k.s === 'string' ? rensaSokvag(k.s) : null;
+		if (!sokvag) return null;
+		const forsta = k.f === 1 ? 1 : 0;
+		return { sajt, typ, signal: 'klient', sokvag, handelse: '', ingang: forsta, kalla: forsta ? 'app' : '', ...grund(request) };
+	}
+	const namn = typeof k.h === 'string' ? k.h : '';
+	if (!handelser.includes(namn)) return null;
+	return { sajt, typ, signal: 'klient', sokvag: '', handelse: namn, ingang: 0, kalla: '', ...grund(request) };
+}

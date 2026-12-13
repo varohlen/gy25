@@ -20,7 +20,7 @@ README riktar sig främst till dig som vill köra projektet lokalt, förstå dat
 
 - Astro 5
 - Tailwind CSS 3
-- Cloudflare-adapter (statiskt bygge)
+- Cloudflare-adapter (statiskt bygge, `/compare/*` renderas på servern) och en Worker i `worker/`
 - Sitemap via `@astrojs/sitemap`
 
 ## Krav
@@ -110,7 +110,7 @@ När kontrollen visar ändringar:
 2. Kör `pnpm fetch-data` och sedan `pnpm analyze-changes`.
 3. Granska diffen och `scripts/state/change-impact-report.md`.
 4. Kör `pnpm build`, committa data- och rapportfiler och öppna en PR.
-5. Mergea till `main` (Cloudflare Pages publicerar) och kontrollera gy25.se.
+5. Mergea till `main` (Cloudflare publicerar) och kontrollera gy25.se.
 
 Tidigare fanns ett GitHub Actions-workflow som synkade automatiskt. Det
 misslyckades i varje körning med ändringar (`git pull --rebase` kördes efter

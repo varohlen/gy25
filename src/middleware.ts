@@ -1,8 +1,8 @@
 import { defineMiddleware } from 'astro:middleware';
 
 /**
- * Säkerhetsheaders för sidor som renderas av _worker.js (/compare/*).
- * Cloudflare Pages applicerar inte public/_headers på svar från workern,
+ * Säkerhetsheaders för sidor som renderas av Astro i Workern (/compare/*).
+ * Cloudflare lägger bara public/_headers på filer, inte på renderade svar,
  * så samma värden sätts här. Håll listan i synk med public/_headers.
  */
 const SECURITY_HEADERS: Record<string, string> = {
