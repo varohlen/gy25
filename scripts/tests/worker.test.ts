@@ -50,6 +50,15 @@ test("en fil som saknas ger 404 som inte cachas och inte räknas", async () => {
   assert.equal(punkter.length, 0);
 });
 
+test("http på gy25.se skickas till https med sökväg och frågedel, men inte lokalt", async () => {
+  const { svar, fran, punkter } = await kor("/om?x=1", { bas: "http://gy25.se" });
+  assert.equal(svar.status, 301);
+  assert.equal(svar.headers.get("location"), "https://gy25.se/om?x=1");
+  assert.equal(fran, "");
+  assert.equal(punkter.length, 0);
+  assert.equal((await kor("/om/", { bas: "http://localhost:8787" })).svar.status, 200);
+});
+
 test("textfiler får charset, andra filer lämnas orörda", async () => {
   const typ = async (t: string) => (await kor("/fil", { fil: new Response("å", { headers: { "content-type": t } }) })).svar.headers.get("content-type");
   assert.equal(await typ("text/html"), "text/html; charset=utf-8");
