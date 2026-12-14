@@ -13,7 +13,7 @@
     "astro": "astro",
     "check": "astro check",
     "test": "node --import tsx --test scripts/tests/*.test.ts",
-    "worker": "wrangler dev --host gy25.se",
+    "worker": "wrangler dev",
     "compare-sites": "tsx scripts/compare-sites.ts",
     "fetch-data": "tsx scripts/fetch-skolverket-data.ts",
     "check-updates": "tsx scripts/check-skolverket-updates.ts",

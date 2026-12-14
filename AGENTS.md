@@ -2,8 +2,8 @@
 
 gy25.se är en statisk webbplats som gör Skolverkets läroplansdata lättare att läsa,
 med GY25-ämnen och nivåer, GY11-kurser och jämförelser mellan systemen.
-Produktionsdomänen är https://gy25.se. Sajten flyttas från Cloudflare Pages till en
-Cloudflare Worker, se "Publicering".
+Produktionsdomänen är https://gy25.se. Sajten körs som en Cloudflare Worker,
+se "Publicering".
 
 ## Arbetsplats
 
@@ -94,10 +94,12 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 
 ## Publicering
 
-- **Läget 2026-12-13:** Pages-projektet `gy25` har domänen och bygger vid push till `main`. Workern `gy25` är
-  förberedd i repot men inte driftsatt. Uppdatera den här punkten när domänen är flyttad.
-- `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `routes` före bytet, för då kan en
-  driftsättning flytta domänen. Lägg inte in `pages_build_output_dir`, för då börjar Pages läsa filen.
+- Sedan 2026-12-14 ligger gy25.se på Workern `gy25`. En push till `main` bygger och driftsätter den (Workers Builds).
+- Pages-projektet `gy25` ligger kvar på gy25.pages.dev som reserv och bygger fortfarande `main`.
+- Backa till Pages: ta bort `routes` i `wrangler.jsonc`, ta bort domänen från Workern, lägg till gy25.se i
+  Pages-projektet och sätt DNS-posten till CNAME `gy25.pages.dev` med proxy.
+- `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `pages_build_output_dir`, för då läser Pages filen.
+- Workern skickar http till https. Pages gjorde det själv.
 - `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/`.
 - Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`.
   De fyra säkerhetshuvudena ska stå i båda, och ett test vaktar det. Övriga tre gäller bara filer, som på Pages.

@@ -1,11 +1,12 @@
 /**
  * Hanterar sidorna på gy25.se:
  *
+ * - http skickas vidare till https.
  * - `/compare/*` renderas av Astro. Allt annat är förbyggda filer i dist/.
  * - Svaren från filerna rättas så att de blir som på Cloudflare Pages: 308, charset och cachning.
  * - Sidvisningar räknas i besöksstatistiken. Ingen IP-adress, inget id och inga kakor sparas.
  *
- * Bilder, sitemap och /about når inte hit, se `run_worker_first` i wrangler.jsonc.
+ * Adresserna i public/_redirects når inte hit, se `run_worker_first` i wrangler.jsonc.
  * Modulen besok.ts är en kopia från repot besok: ändra den där, inte här.
  */
 import { raknaSida, type Dataset } from './besok.ts';
@@ -25,7 +26,13 @@ export interface Env {
 }
 
 export async function hantera(request: Request, env: Env, astro: () => Promise<Response>): Promise<Response> {
-  const { hostname, pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { hostname, pathname } = url;
+  // Pages skickade själv http till https. Workers gör det inte.
+  if (hostname === DOMAN && url.protocol === 'http:') {
+    url.protocol = 'https:';
+    return new Response(null, { status: 301, headers: { Location: url.href } });
+  }
   const renderas = pathname.startsWith('/compare/') && !FORBYGGDA.has(pathname);
   const svar = renderas ? await astro() : somPages(await env.ASSETS.fetch(request));
   if (hostname === DOMAN) raknaSida(env.BESOK, request, svar, SAJT);
