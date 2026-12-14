@@ -99,7 +99,8 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `routes` före bytet, för då kan en
   driftsättning flytta domänen. Lägg inte in `pages_build_output_dir`, för då börjar Pages läsa filen.
 - `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/`.
-- Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`. Ett test vaktar att de är lika.
+- Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`.
+  De fyra säkerhetshuvudena ska stå i båda, och ett test vaktar det. Övriga tre gäller bara filer, som på Pages.
 - Adresser i `public/_redirects` ska också stå som undantag i `run_worker_first`. Ett test vaktar det.
 - Workers svarar 307 på en adress utan snedstreck. `worker/hantera.ts` gör den till 308. Behåll det.
 - Kör `pnpm compare-sites` före ändringar i `wrangler.jsonc`, `worker/` eller `public/_headers` går ut.

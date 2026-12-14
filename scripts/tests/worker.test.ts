@@ -50,6 +50,14 @@ test("en fil som saknas ger 404 som inte cachas och inte räknas", async () => {
   assert.equal(punkter.length, 0);
 });
 
+test("textfiler får charset, andra filer lämnas orörda", async () => {
+  const typ = async (t: string) => (await kor("/fil", { fil: new Response("å", { headers: { "content-type": t } }) })).svar.headers.get("content-type");
+  assert.equal(await typ("text/html"), "text/html; charset=utf-8");
+  assert.equal(await typ("text/plain"), "text/plain; charset=utf-8");
+  assert.equal(await typ("text/html; charset=utf-8"), "text/html; charset=utf-8");
+  assert.equal(await typ("font/woff2"), "font/woff2");
+});
+
 test("sidor räknas som gy25, både filer och jämförelser", async () => {
   for (const [adress, sokvag] of [["/gy25/fysk/?niva=1", "/gy25/fysk"], ["/compare/mat/mate/", "/compare/mat/mate"]]) {
     const { punkter } = await kor(adress);

@@ -2,10 +2,10 @@
  * Hanterar sidorna på gy25.se:
  *
  * - `/compare/*` renderas av Astro. Allt annat är förbyggda filer i dist/.
- * - Svaren från filerna rättas så att de blir som på Cloudflare Pages: 308 i stället för 307, och 404 cachas inte.
+ * - Svaren från filerna rättas så att de blir som på Cloudflare Pages: 308, charset och cachning.
  * - Sidvisningar räknas i besöksstatistiken. Ingen IP-adress, inget id och inga kakor sparas.
  *
- * Bilder, robots.txt, sitemap och /about når inte hit, se `run_worker_first` i wrangler.jsonc.
+ * Bilder, sitemap och /about når inte hit, se `run_worker_first` i wrangler.jsonc.
  * Modulen besok.ts är en kopia från repot besok: ändra den där, inte här.
  */
 import { raknaSida, type Dataset } from './besok.ts';
@@ -32,13 +32,20 @@ export async function hantera(request: Request, env: Env, astro: () => Promise<R
   return svar;
 }
 
-/** Workers svarar 307 på en adress utan snedstreck. Pages svarade 308, som är permanent och bättre för sökmotorer. */
+/**
+ * Rättar svaret från filerna så att det blir som på Pages:
+ *
+ * - 308 i stället för 307 på en adress utan snedstreck. 308 är permanent och bättre för sökmotorer.
+ * - En 404 cachas inte.
+ * - Textfiler har `charset=utf-8`. Workers utelämnar den i produktion, fast `wrangler dev` har med den.
+ */
 function somPages(svar: Response): Response {
   if (svar.status === 307) return new Response(null, { status: 308, headers: svar.headers });
-  if (svar.status === 404) {
-    const ny = new Response(svar.body, svar);
-    ny.headers.set('Cache-Control', 'no-store');
-    return ny;
-  }
-  return svar;
+  const typ = svar.headers.get('Content-Type') ?? '';
+  const utanCharset = /^text\/(html|css|javascript|plain)$/i.test(typ.trim());
+  if (svar.status !== 404 && !utanCharset) return svar;
+  const ny = new Response(svar.body, svar);
+  if (utanCharset) ny.headers.set('Content-Type', `${typ.trim()}; charset=utf-8`);
+  if (svar.status === 404) ny.headers.set('Cache-Control', 'no-store');
+  return ny;
 }
