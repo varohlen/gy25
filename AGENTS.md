@@ -2,8 +2,8 @@
 
 gy25.se är en statisk webbplats som gör Skolverkets läroplansdata lättare att läsa,
 med GY25-ämnen och nivåer, GY11-kurser och jämförelser mellan systemen.
-Produktionsdomänen är https://gy25.se. Bygget använder Cloudflare-adapter;
-Cloudflare-projektnamn och deploy-skript finns inte angivna i repot.
+Produktionsdomänen är https://gy25.se. Sajten flyttas från Cloudflare Pages till en
+Cloudflare Worker, se "Publicering".
 
 ## Arbetsplats
 
@@ -22,6 +22,8 @@ pnpm install --frozen-lockfile                       # Installera från låsfile
 pnpm dev                                         # Lokal utveckling
 pnpm build                                       # Statiskt bygge till dist/
 pnpm preview                                     # Förhandsvisa bygget
+pnpm worker                                      # Kör Workern lokalt (bygg först), http://localhost:8787
+pnpm compare-sites                               # Jämför gy25.se med den lokala Workern, adress för adress
 pnpm check                                       # Typkontroll (astro check)
 pnpm test                                        # Enhetstester i scripts/tests/
 pnpm check-updates                               # Kolla om Skolverket ändrat något (skriver inget)
@@ -58,7 +60,13 @@ scripts/
 ├── check-skolverket-updates.ts  Läsande kontroll av ändringar (för påminnelsen)
 ├── fetch-skolverket-data.ts     Synk från Syllabus API v1
 ├── analyze-curriculum-changes.ts  Analys mot git HEAD
+├── compare-sites.ts             Jämför två upplagor av sajten, adress för adress
 └── state/                      Versionshanterade rapporter och historik
+worker/
+├── index.ts                     Workerns ingång, kopplar ihop Astros server och hantera.ts
+├── hantera.ts                   Filer eller Astro, 308 och 404 som på Pages, räkning
+└── besok.ts                     Kopia från repot besok. Ändra den inte här.
+wrangler.jsonc                   Workerns inställningar
 docs/                           Planer för API v2 och AI-interoperabilitet
 ```
 
@@ -75,7 +83,7 @@ docs/                           Planer för API v2 och AI-interoperabilitet
   använder dem för att visa äldre ändringar även efter nästa datasynk.
 - Vid manuella datauppdateringar: visa ändringarna och invänta användarens
   godkännande före commit och push. När uppdateringen är godkänd ska den även
-  mergas till `main`, som publiceras på https://gy25.se via Cloudflare Pages.
+  mergas till `main`, som publiceras på https://gy25.se via Cloudflare.
   Kontrollera produktionsbygget och att uppdateringen syns på gy25.se;
   en branch-preview räcker inte som slutförd publicering.
 - Webbplatsändringar dokumenteras i `src/content/site-changelog/` enligt schemat
@@ -83,6 +91,30 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - Det finns ingen automatisk datasynk. En schemalagd T3-uppgift på server1 kör
   `pnpm check-updates` och frågar användaren om en uppdatering ska köras när
   Skolverket har ändrat något. Synken körs sedan manuellt enligt punkterna ovan.
+
+## Publicering
+
+- **Läget 2026-12-13:** Pages-projektet `gy25` har domänen och bygger vid push till `main`. Workern `gy25` är
+  förberedd i repot men inte driftsatt. Uppdatera den här punkten när domänen är flyttad.
+- `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `routes` före bytet, för då kan en
+  driftsättning flytta domänen. Lägg inte in `pages_build_output_dir`, för då börjar Pages läsa filen.
+- `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/`.
+- Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`.
+  De fyra säkerhetshuvudena ska stå i båda, och ett test vaktar det. Övriga tre gäller bara filer, som på Pages.
+- Adresser i `public/_redirects` ska också stå som undantag i `run_worker_first`. Ett test vaktar det.
+- Workers svarar 307 på en adress utan snedstreck. `worker/hantera.ts` gör den till 308. Behåll det.
+- Kör `pnpm compare-sites` före ändringar i `wrangler.jsonc`, `worker/` eller `public/_headers` går ut.
+  Hela körningen hämtar över 6 000 adresser från produktionen. Använd `--max 50` för ett stickprov och `--sparat`
+  för att slippa hämta om.
+
+## Besöksstatistik
+
+Sajten är inkopplad i Viktors besöksstatistik (repot `besok`, sajt-id `gy25`). Designen står i `besok/DESIGN.md`.
+
+- Workern räknar HTML-sidor med status 200. Ingen IP-adress, inget id, inga kakor och inget skript i webbläsaren.
+- Bara domänen gy25.se räknas, inte workers.dev, förhandsvisningar eller localhost.
+- Ingen signal från sidan behövs: sajten har ingen service worker och inga sidbyten i webbläsaren.
+- `worker/besok.ts` är en kopia. Ändra i repot `besok` och kör `pnpm kopiera` där.
 
 ## Gotchas
 

@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-13",
+  "title": "Enkel besöksstatistik utan kakor",
+  "category": "Teknik",
+  "summary": "Vi räknar hur många sidor som visas, så att vi ser vilka delar av webbplatsen som används. Vi sparar inget om dig: ingen IP-adress, inget id och inga kakor.",
+  "details": [
+    "Räkningen sker på servern när sidan skickas. Inget skript i webbläsaren och inget från andra domäner.",
+    "Det som sparas är sidans adress, land, varifrån länken kom (bara domänen), om det är mobil, surfplatta eller dator, och om det ser ut som en sökrobot."
+  ]
+}
