@@ -40,7 +40,7 @@ export interface Rad {
 	handelse: string;
 	/** 1 om raden är en ingång utifrån, alltså början på ett besök. */
 	ingang: 0 | 1;
-	/** 1 om user agent ser ut som en bot. */
+	/** 1 om anropet ser ut som en bot (`botanrop`). */
 	bot: 0 | 1;
 }
 
@@ -103,6 +103,63 @@ export function arBot(ua: string | null): boolean {
 }
 
 /**
+ * True om user agent säger sig vara en webbläsare som alltid skickar `Sec-Fetch-*` över https:
+ * Chrome och Edge från 80, Firefox från 90 och Safari från 16.4. Okända webbläsare ger `false`.
+ */
+function skickarSecFetch(ua: string): boolean {
+	const chrome = ua.match(/\bChrome\/(\d+)/);
+	if (chrome) return Number(chrome[1]) >= 80;
+	const firefox = ua.match(/\bFirefox\/(\d+)/);
+	if (firefox) return Number(firefox[1]) >= 90;
+	const safari = ua.match(/\bVersion\/(\d+)\.(\d+).*\bSafari\//);
+	if (safari) return Number(safari[1]) > 16 || (Number(safari[1]) === 16 && Number(safari[2]) >= 4);
+	return false;
+}
+
+/**
+ * Nät (AS-nummer) där det står servrar, inte människor. Numret läses ur `request.cf.asn` och sparas aldrig.
+ *
+ * Med flit inte med, för där finns också människor: Cloudflare, Akamai och Fastly (iCloud Privat reläservice, WARP),
+ * Googles eget nät 15169 (VPN i Pixel-telefoner) och nät som mest används av VPN-tjänster.
+ */
+const DATORHALLAR = new Set([
+	16509, 14618, // Amazon
+	396982, // Google Cloud
+	8075, // Microsoft Azure
+	31898, // Oracle Cloud
+	14061, // DigitalOcean
+	63949, // Linode
+	20473, // Vultr
+	16276, // OVH
+	24940, 213230, 212317, // Hetzner
+	51167, 40021, 141995, // Contabo
+	60781, 28753, 30633, // Leaseweb
+	12876, // Scaleway
+	45102, 37963, // Alibaba Cloud
+	132203, 45090, // Tencent Cloud
+	136907, 55990, // Huawei Cloud
+	32934, // Meta
+	396986, 138699 // ByteDance
+]);
+
+/**
+ * True om anropet ser ut att komma från en bot. Tre tecken, och ett räcker:
+ *
+ * 1. User agent säger det själv (`arBot`).
+ * 2. User agent säger sig vara en ny webbläsare, men inget `Sec-Fetch-*` följer med. Gäller bara https, för
+ *    webbläsare skickar inte huvudena över http.
+ * 3. Anropet kommer från en datorhall.
+ */
+export function botanrop(request: Request): boolean {
+	const ua = request.headers.get('user-agent');
+	if (!ua || arBot(ua)) return true;
+	const secFetch = ['sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest'].some((h) => request.headers.has(h));
+	if (!secFetch && request.url.startsWith('https:') && skickarSecFetch(ua)) return true;
+	const asn = (request as Request & { cf?: { asn?: unknown } }).cf?.asn;
+	return typeof asn === 'number' && DATORHALLAR.has(asn);
+}
+
+/**
  * Grov enhetstyp ur user agent och `Sec-CH-UA-Mobile`. Strängen sparas inte.
  * iPad med iPadOS säger sig vara en Mac och räknas därför som dator.
  */
@@ -150,7 +207,7 @@ function land(request: Request): string {
 /** Det som är lika för alla rader från samma anrop: land, enhet och bot. */
 function grund(request: Request): Pick<Rad, 'land' | 'enhet' | 'bot'> {
 	const ua = request.headers.get('user-agent');
-	return { land: land(request), enhet: enhet(ua, request.headers.get('sec-ch-ua-mobile')), bot: arBot(ua) ? 1 : 0 };
+	return { land: land(request), enhet: enhet(ua, request.headers.get('sec-ch-ua-mobile')), bot: botanrop(request) ? 1 : 0 };
 }
 
 /** Förhandsladdningar (prefetch, prerender) är inga visningar. */
