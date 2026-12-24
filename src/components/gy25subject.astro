@@ -134,10 +134,8 @@ const {
             </button>
           </h3>
           <div id="levels-overview-content" class="section-content p-4 pt-0" data-section="levels-overview" hidden>
-            <div class="prose [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:space-y-4 [&_li]:pl-2 [&_li]:mb-3">
-              <ul>
-                <div set:html={safeHtml(subject.data.purpose?.split('<h3>Nivåer i ämnet')[1]?.split('<ul>')[1]?.split('</ul>')[0] || '')} />
-              </ul>
+            <div class="prose [&_ul]:list-disc [&_ul]:pl-8 [&_li]:pl-2 [&_li]:mb-3">
+              <ul set:html={safeHtml(subject.data.purpose?.split('<h3>Nivåer i ämnet')[1]?.split('<ul>')[1]?.split('</ul>')[0] || '')} />
             </div>
           </div>
         </div>

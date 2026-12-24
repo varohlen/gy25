@@ -192,6 +192,7 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
 
 <script>
   import { initSearch } from '../scripts/search';
+  import { selectionDetails } from '../scripts/selection-details';
 
   type Version = 'gy11' | 'gy25';
 
@@ -253,13 +254,9 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
       els.preview.classList.toggle('hidden', !selection);
       els.empty.classList.toggle('hidden', !!selection);
       if (selection) {
-        const card = selection.card;
         els.name.textContent = selection.name;
         els.code.textContent = selection.code;
-        const parts: string[] = [];
-        if (card.dataset.points) parts.push(`${card.dataset.points}p`);
-        if (card.dataset.count) parts.push(`${card.dataset.count} ${version === 'gy11' ? 'kurser' : 'nivåer'}`);
-        els.details.textContent = parts.join(' · ');
+        els.details.textContent = selectionDetails(version, selection.card.dataset);
       } else {
         els.name.textContent = '';
         els.code.textContent = '';

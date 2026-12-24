@@ -10,6 +10,12 @@ const ENTITIES: Record<string, string> = {
   '&#39;': "'",
   '&ndash;': '–',
   '&mdash;': '—',
+  '&aring;': 'å',
+  '&auml;': 'ä',
+  '&ouml;': 'ö',
+  '&Aring;': 'Å',
+  '&Auml;': 'Ä',
+  '&Ouml;': 'Ö',
 };
 
 /**
