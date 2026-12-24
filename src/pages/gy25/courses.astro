@@ -25,14 +25,14 @@ const courses = subjects.flatMap(subject =>
 );
 
 // Sort subjects by name
-subjects.sort((a, b) => a.data.name.localeCompare(b.data.name));
+subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
 
 // Sort courses by subject name, subject code and then course name
 // (the code keeps same-named subjects such as STAD and STAS in separate groups)
 courses.sort((a, b) => {
-  const subjectCompare = a.subjectName.localeCompare(b.subjectName) || a.subjectCode.localeCompare(b.subjectCode);
+  const subjectCompare = a.subjectName.localeCompare(b.subjectName, 'sv-SE') || a.subjectCode.localeCompare(b.subjectCode);
   if (subjectCompare !== 0) return subjectCompare;
-  return a.name.localeCompare(b.name);
+  return a.name.localeCompare(b.name, 'sv-SE');
 });
 
 const nameCounts = new Map<string, number>();
