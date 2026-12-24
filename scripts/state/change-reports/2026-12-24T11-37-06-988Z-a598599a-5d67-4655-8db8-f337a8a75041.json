@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "entry": {
+    "id": "2026-12-24T11:37:06.988Z-a598599a-5d67-4655-8db8-f337a8a75041",
+    "recordedAt": "2026-12-24T11:37:06.988Z",
+    "fromUpdatedAt": "2026-11-19T16:05:16.351Z",
+    "toUpdatedAt": "2026-12-24T11:37:06.988Z",
+    "baselineLabel": "Diff from previous sync (2026-11-19T16:05:16.351Z -> 2026-12-24T11:37:06.988Z)",
+    "edgeCase": {
+      "initialResync": false,
+      "longGapDays": null
+    },
+    "apiMetadata": {
+      "apiVersion": "1.18.0-SNAPSHOT",
+      "apiReleased": "2026-12-02",
+      "apiStatus": "active"
+    },
+    "versions": {
+      "gy11": {
+        "subjectCount": 311,
+        "fetchedCount": 0,
+        "removedCount": 0,
+        "unchangedCount": 311,
+        "addedCodes": [],
+        "removedCodes": [],
+        "changedCodes": []
+      },
+      "gy25": {
+        "subjectCount": 569,
+        "fetchedCount": 5,
+        "removedCount": 0,
+        "unchangedCount": 564,
+        "addedCodes": [],
+        "removedCodes": [],
+        "changedCodes": [
+          "MODF",
+          "MODG",
+          "MODO",
+          "MODY",
+          "NATV"
+        ]
+      }
+    }
+  },
+  "report": {
+    "generatedAt": "2026-12-24T11:37:09.858Z",
+    "baseline": "git HEAD vs current workspace",
+    "gy11": {
+      "totalChanged": 0,
+      "buckets": {
+        "high": [],
+        "medium": [],
+        "low": []
+      },
+      "entries": []
+    },
+    "gy25": {
+      "totalChanged": 5,
+      "buckets": {
+        "high": [
+          "MODO"
+        ],
+        "medium": [
+          "MODF",
+          "MODY",
+          "NATV"
+        ],
+        "low": [
+          "MODG"
+        ]
+      },
+      "entries": [
+        {
+          "code": "MODF",
+          "name": "Moderna språk – fördjupning",
+          "modifiedDate": "2026-12-04",
+          "versionInfo": "Justerad enligt SKOLFS samt rättat stavfel.",
+          "filePath": "src/content/gy25-subjects/MODF.json",
+          "level": "medium",
+          "summary": {
+            "addedCourses": [],
+            "removedCourses": [],
+            "purposeChanged": true,
+            "subjectCentralChanged": false,
+            "knowledgeChanged": false,
+            "gradeCriteriaChanged": false,
+            "courseCentralChangedCodes": [
+              "MODF3000X"
+            ],
+            "courseMetaChangedCodes": [
+              "MODF1000X",
+              "MODF2000X",
+              "MODF3000X"
+            ],
+            "metadataChanged": [
+              "startDate",
+              "modifiedDate",
+              "versionInfo",
+              "skolfsAndring",
+              "lastUpdated"
+            ],
+            "nameChanged": false,
+            "descriptionChanged": false,
+            "contentRemoved": false,
+            "courseKnowledgeChangedCodes": []
+          },
+          "details": {
+            "purpose": [
+              "Formuleringar har reviderats."
+            ],
+            "centralContent": [],
+            "gradeCriteria": [],
+            "courses": [
+              "Nivå 3 (MODF3000X): En formulering har justerats."
+            ]
+          }
+        },
+        {
+          "code": "MODG",
+          "name": "Moderna språk – grund",
+          "modifiedDate": "2026-12-04",
+          "versionInfo": "Rättat stavfel.",
+          "filePath": "src/content/gy25-subjects/MODG.json",
+          "level": "low",
+          "summary": {
+            "addedCourses": [],
+            "removedCourses": [],
+            "purposeChanged": false,
+            "subjectCentralChanged": false,
+            "knowledgeChanged": false,
+            "gradeCriteriaChanged": false,
+            "courseCentralChangedCodes": [],
+            "courseMetaChangedCodes": [
+              "MODG1000X"
+            ],
+            "metadataChanged": [
+              "modifiedDate",
+              "versionInfo",
+              "skolfsAndring",
+              "lastUpdated"
+            ],
+            "nameChanged": false,
+            "descriptionChanged": false,
+            "contentRemoved": false,
+            "courseKnowledgeChangedCodes": []
+          },
+          "details": {
+            "purpose": [],
+            "centralContent": [],
+            "gradeCriteria": [],
+            "courses": []
+          }
+        },
+        {
+          "code": "MODO",
+          "name": "Moderna språk – fortsättning",
+          "modifiedDate": "2026-12-04",
+          "versionInfo": "Justerad enligt SKOLFS samt rättat stavfel.",
+          "filePath": "src/content/gy25-subjects/MODO.json",
+          "level": "high",
+          "summary": {
+            "addedCourses": [],
+            "removedCourses": [],
+            "purposeChanged": true,
+            "subjectCentralChanged": false,
+            "knowledgeChanged": true,
+            "gradeCriteriaChanged": true,
+            "courseCentralChangedCodes": [],
+            "courseMetaChangedCodes": [
+              "MODO1000X",
+              "MODO2000X"
+            ],
+            "metadataChanged": [
+              "startDate",
+              "modifiedDate",
+              "versionInfo",
+              "skolfsAndring",
+              "lastUpdated"
+            ],
+            "nameChanged": false,
+            "descriptionChanged": false,
+            "contentRemoved": false,
+            "courseKnowledgeChangedCodes": []
+          },
+          "details": {
+            "purpose": [
+              "Formuleringar har reviderats."
+            ],
+            "centralContent": [],
+            "gradeCriteria": [
+              "Betyg C: En formulering har justerats."
+            ],
+            "courses": []
+          }
+        },
+        {
+          "code": "MODY",
+          "name": "Moderna språk – nybörjare",
+          "modifiedDate": "2026-12-04",
+          "versionInfo": "Rättat stavfel.",
+          "filePath": "src/content/gy25-subjects/MODY.json",
+          "level": "medium",
+          "summary": {
+            "addedCourses": [],
+            "removedCourses": [],
+            "purposeChanged": true,
+            "subjectCentralChanged": false,
+            "knowledgeChanged": false,
+            "gradeCriteriaChanged": false,
+            "courseCentralChangedCodes": [],
+            "courseMetaChangedCodes": [
+              "MODY1000X"
+            ],
+            "metadataChanged": [
+              "modifiedDate",
+              "versionInfo",
+              "skolfsAndring",
+              "lastUpdated"
+            ],
+            "nameChanged": false,
+            "descriptionChanged": false,
+            "contentRemoved": false,
+            "courseKnowledgeChangedCodes": []
+          },
+          "details": {
+            "purpose": [
+              "Formuleringar har reviderats."
+            ],
+            "centralContent": [],
+            "gradeCriteria": [],
+            "courses": []
+          }
+        },
+        {
+          "code": "NATV",
+          "name": "Nätverksteknologier",
+          "modifiedDate": "2026-12-07",
+          "versionInfo": "Justerat format på text",
+          "filePath": "src/content/gy25-subjects/NATV.json",
+          "level": "medium",
+          "summary": {
+            "addedCourses": [],
+            "removedCourses": [],
+            "purposeChanged": true,
+            "subjectCentralChanged": false,
+            "knowledgeChanged": false,
+            "gradeCriteriaChanged": false,
+            "courseCentralChangedCodes": [],
+            "courseMetaChangedCodes": [
+              "NATV1000X",
+              "NATV2000X"
+            ],
+            "metadataChanged": [
+              "modifiedDate",
+              "versionInfo",
+              "lastUpdated"
+            ],
+            "nameChanged": false,
+            "descriptionChanged": false,
+            "contentRemoved": false,
+            "courseKnowledgeChangedCodes": []
+          },
+          "details": {
+            "purpose": [
+              "Formuleringar har reviderats."
+            ],
+            "centralContent": [],
+            "gradeCriteria": [],
+            "courses": []
+          }
+        }
+      ]
+    }
+  }
+}
