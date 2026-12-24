@@ -60,6 +60,7 @@ src/
 scripts/
 ├── check-skolverket-updates.ts  Läsande kontroll av ändringar (för påminnelsen)
 ├── fetch-skolverket-data.ts     Synk från Syllabus API v1
+├── lib/skolverket-api.ts        Hämtning, validering och jämförelse som de två ovan delar
 ├── analyze-curriculum-changes.ts  Analys mot git HEAD
 ├── compare-sites.ts             Jämför två upplagor av sajten, adress för adress
 └── state/                      Versionshanterade rapporter och historik

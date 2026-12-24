@@ -34,12 +34,11 @@ test("syncs retain complete, immutable reports through no-change and subsequent 
 
   try {
     writeFileSync(mockPath, `
-      import axios from ${JSON.stringify(pathToFileURL(path.join(root, "node_modules/axios/index.js")).href)};
       import {readFileSync} from 'node:fs';
       const subjects=JSON.parse(readFileSync('mock-subjects.json','utf8'));
       const gy11Subjects=JSON.parse(readFileSync('mock-gy11-subjects.json','utf8'));
-      axios.defaults.adapter=async config=>{
-        const url=new URL(config.url);
+      globalThis.fetch=async input=>{
+        const url=new URL(input);
         let data;
         if(url.pathname==='/syllabus/v1/subjects') {
           const list=url.searchParams.get('typeOfSyllabus')==='GRADE_SUBJECT_SYLLABUS'?subjects:gy11Subjects;
@@ -49,7 +48,7 @@ test("syncs retain complete, immutable reports through no-change and subsequent 
           if(!subject) throw new Error('Unexpected mock request: '+url);
           data={subject};
         }
-        return {data,status:200,statusText:'OK',headers:{},config};
+        return Response.json(data);
       };
     `);
     run("git", ["init", "--quiet"]);
