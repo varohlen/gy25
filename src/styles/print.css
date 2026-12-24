@@ -28,15 +28,9 @@
     font-size: 11pt;
   }
 
-  /* Visa alla hopfällda sektioner, oavsett hur de döljs:
-     max-height (gradereq), .hidden-klass (gy25subject),
-     inline display:none (gy25course) eller hidden-attributet. */
-  .section-content,
-  .section-content.hidden,
-  .section-content[hidden] {
+  /* Visa hopfällda sektioner, som döljs med hidden-attributet. */
+  .section-content {
     display: block !important;
-    max-height: none !important;
-    overflow: visible !important;
   }
 
   /* Kontroller som inte gör något på papper */

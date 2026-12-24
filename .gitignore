@@ -7,6 +7,9 @@ dist/
 # dependencies
 node_modules/
 
+# utdata från pnpm subject-diff
+scripts/state/subject-diff-*.md
+
 # logs
 npm-debug.log*
 yarn-debug.log*

@@ -1,6 +1,8 @@
 // Validity dates for syllabuses (startDate, endDate, canceledDate from Skolverket's API).
 // Badges are computed relative to the build date, so they update on the next build.
 
+import { toSvDate } from './changelog';
+
 export interface ValidityDates {
   startDate?: string;
   endDate?: string;
@@ -16,19 +18,7 @@ const BUILD_DAY = new Date().toISOString().slice(0, 10);
 
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : undefined);
 
-/** "2028-06-30" -> "30 juni 2028" */
-export function formatSvDay(iso?: string): string {
-  const d = day(iso);
-  if (!d) return '';
-  const parsed = new Date(`${d}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return d;
-  return new Intl.DateTimeFormat('sv-SE', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(parsed);
-}
+const formatSvDay = (iso: string) => toSvDate(iso.slice(0, 10));
 
 /** "Gäller från 1 juli 2025 till 30 juni 2028" */
 export function validityText({ startDate, endDate, canceledDate }: ValidityDates): string {

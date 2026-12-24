@@ -3,12 +3,11 @@ import Layout from './Layout.astro';
 
 interface Props {
   activeView: 'subjects' | 'courses';
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
 }
 
-const { activeView } = Astro.props;
-const { title = "Jämför GY11 och GY25", description } = Astro.props;
+const { activeView, title, description } = Astro.props;
 
 const heading = activeView === 'subjects'
   ? 'Jämför ämnen i GY11 och GY25'

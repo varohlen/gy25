@@ -1,6 +1,5 @@
 ---
 import { safeHtml } from '../utils/sanitize-html';
-import type { CollectionEntry } from 'astro:content';
 import CopyLinkButton from './CopyLinkButton.astro';
 import GradeTable from './GradeTable.astro';
 import GradeViewToggle from './GradeViewToggle.astro';
@@ -10,28 +9,23 @@ interface Props {
     text: string;
     gradeStep?: string;
   }[];
-  title?: string;
+  title: string;
   /** Ger sektionen och betygsstegen id (#betyg-e osv.). Bara en per sida. */
-  anchorId?: string;
+  anchorId: string;
 }
 
-
-const { 
-  requirements,
-  title = "Betygskriterier",
-  anchorId
-} = Astro.props;
+const { requirements, title, anchorId } = Astro.props;
 
 const gradeAnchor = (gradeStep?: string) =>
-  anchorId && gradeStep && ['E', 'C', 'A'].includes(gradeStep) ? `betyg-${gradeStep.toLowerCase()}` : undefined;
+  gradeStep && ['E', 'C', 'A'].includes(gradeStep) ? `betyg-${gradeStep.toLowerCase()}` : undefined;
 
 // Id för aria-controls. Fast, så att bygget blir detsamma när innehållet är det. Komponenten
 // används en gång per sida.
-const contentId = `${anchorId ?? 'gradereq'}-content`;
+const contentId = `${anchorId}-content`;
 
 ---
 
-<section id={anchorId} data-anchor-section={anchorId ? '' : undefined} class="bg-white rounded-lg shadow-sm mb-6 relative z-10 scroll-mt-4" data-gradereq>
+<section id={anchorId} data-anchor-section class="bg-white rounded-lg shadow-sm mb-6 relative z-10 scroll-mt-4" data-gradereq>
   <div class="p-6 flex flex-wrap justify-between items-center gap-x-4 gap-y-3 border-b border-gray-200 bg-white relative z-20">
     <h2 class="text-2xl font-bold text-gray-900">
       <button
@@ -47,7 +41,7 @@ const contentId = `${anchorId ?? 'gradereq'}-content`;
       </button>
     </h2>
     <div class="flex flex-wrap items-center gap-3">
-      {anchorId && <CopyLinkButton anchor={anchorId} label={title} />}
+      <CopyLinkButton anchor={anchorId} label={title} />
       <GradeViewToggle />
     </div>
   </div>

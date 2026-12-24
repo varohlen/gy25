@@ -84,12 +84,11 @@ const SARSKILDA = [
 ];
 
 /**
- * Tar bort det som skiljer utan att betyda något: slumpade id:n från bygget, och det som zonen gy25.se
+ * Tar bort det som skiljer utan att betyda något, det som zonen gy25.se
  * skriver om i HTML (e-postadresser och skriptet som visar dem).
  */
 export function rensaHtml(html: string): string {
   return html
-    .replace(/\bgradereq-[a-z0-9]+/g, "gradereq-ID")
     .replace(/<script data-cfasync="false" src="\/cdn-cgi\/[^>]*><\/script>/g, "")
     .replace(/href="(?:mailto:|\/cdn-cgi\/l\/email-protection)[^"]*"/g, 'href="E-POST"')
     .replace(/<span class="__cf_email__"[^>]*>.*?<\/span>/g, "E-POST")
