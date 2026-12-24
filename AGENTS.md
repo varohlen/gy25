@@ -97,7 +97,8 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 
 - Sedan 2026-12-14 ligger gy25.se på Workern `gy25`. En push till `main` bygger och driftsätter den (Workers Builds).
 - Backa en trasig version: `wrangler rollback`, eller välj en tidigare version under Workern `gy25` i Cloudflare.
-- Pages-projektet `gy25` (gy25.pages.dev) kan inte bygga sajten sedan Astro 7. Den sista fungerande versionen där är
+- Pages-projektet `gy25` (gy25.pages.dev) fungerar inte sedan Astro 7. Bygget blir grönt, men filerna
+  hamnar under `/client/` och alla vanliga adresser ger 404. Den sista fungerande versionen där är
   byggd från den sista commiten på `main` före Astro 7.
 - Backa till Pages: ta bort `routes` i `wrangler.jsonc`, ta bort domänen från Workern, lägg till gy25.se i
   Pages-projektet och sätt DNS-posten till CNAME `gy25.pages.dev` med proxy.
