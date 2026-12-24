@@ -6,7 +6,7 @@
  * - Svaren från filerna rättas så att de blir som på Cloudflare Pages: 308, charset och cachning.
  * - Sidvisningar räknas i besöksstatistiken. Ingen IP-adress, inget id och inga kakor sparas.
  *
- * Adresserna i public/_redirects når inte hit, se `run_worker_first` i wrangler.jsonc.
+ * Adresserna i public/_redirects når inte hit, se `runWorkerFirst` i cloudflare.config.ts.
  * Modulen besok.ts är en kopia från repot besok: ändra den där, inte här.
  */
 import { raknaSida, type Dataset } from './besok.ts';
@@ -44,7 +44,7 @@ export async function hantera(request: Request, env: Env, astro: () => Promise<R
  *
  * - 308 i stället för 307 på en adress utan snedstreck. 308 är permanent och bättre för sökmotorer.
  * - En 404 cachas inte.
- * - Textfiler har `charset=utf-8`. Workers utelämnar den i produktion, fast `wrangler dev` har med den.
+ * - Textfiler har `charset=utf-8`. Workers utelämnar den i produktion, fast `pnpm worker` har med den.
  */
 function somPages(svar: Response): Response {
   if (svar.status === 307) return new Response(null, { status: 308, headers: svar.headers });

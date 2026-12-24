@@ -20,7 +20,7 @@ Kör kommandona från repots rot eftersom dataskripten använder `process.cwd()`
 ```bash
 pnpm install --frozen-lockfile                       # Installera från låsfilen
 pnpm dev                                         # Lokal utveckling
-pnpm build                                       # Bygge: filer till dist/client/, Workern till dist/server/
+pnpm build                                       # Bygge till .cloudflare/output/ (filer och Worker)
 pnpm preview                                     # Förhandsvisa bygget
 pnpm worker                                      # Kör Workern lokalt (bygg först), http://localhost:8787
 pnpm compare-sites                               # Jämför gy25.se med den lokala Workern, adress för adress
@@ -69,7 +69,7 @@ worker/
 ├── index.ts                     Workerns ingång, kopplar ihop Astros server och hantera.ts
 ├── hantera.ts                   Filer eller Astro, 308 och 404 som på Pages, räkning
 └── besok.ts                     Kopia från repot besok. Ändra den inte här.
-wrangler.jsonc                   Workerns inställningar
+cloudflare.config.ts             Workerns inställningar
 docs/                           Planer för API v2 och AI-interoperabilitet
 ```
 
@@ -104,24 +104,26 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 ## Publicering
 
 - Sedan 2026-12-14 ligger gy25.se på Workern `gy25`. En push till `main` bygger och driftsätter den (Workers Builds).
-- Backa en trasig version: `wrangler rollback`, eller välj en tidigare version under Workern `gy25` i Cloudflare.
+- Driftsättningskommandot i Workers Builds ska vara `pnpm exec cf deploy --prebuilt`. Det ställs in i Cloudflare, under Workern
+  `gy25`, Settings, Build, och ligger inte i repot.
+- Backa en trasig version: välj en tidigare version under Deployments för Workern `gy25` i Cloudflare, eller kör
+  `pnpm dlx wrangler rollback --name gy25`.
 - Pages-projektet `gy25` (gy25.pages.dev) används inte. De automatiska byggena är avstängda sedan 2026-12-24, eftersom
   Pages inte klarar Astro 7: alla vanliga adresser ger 404. Den sista fungerande versionen är byggd från den sista
   commiten på `main` före Astro 7.
-- `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `pages_build_output_dir`, för då läser Pages filen.
+- `cloudflare.config.ts` är källan för Workerns inställningar.
 - Workern skickar http till https. Pages gjorde det själv.
-- `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/client/`.
+- `/compare/*` renderas av Astro i Workern. Allt annat är filer i `.cloudflare/output/v1/workers/default/assets/`.
 - Jämförelsesidan hämtar bara de två ämnen, eller den kurs och nivå, som jämförs, från `/compare-data/<version>/<kod>.json`.
   Använd inte `getCollection` på en sida med `prerender = false`: då följer alla ämnen (16 MB) med i Workern och läses in
   vid första visningen. Filerna är interna och länkas inte från sajten.
-- `pnpm build` bygger in `worker/` och `wrangler.jsonc` i `dist/server/`. Wrangler läser den byggda versionen, så bygg om efter
-  ändringar i dem.
-- `@astrojs/cloudflare` ligger kvar på version 14. Version 15 ersätter `wrangler.jsonc` och Wrangler med `cloudflare.config.ts` och `cf`.
+- `pnpm build` bygger in `worker/` och `cloudflare.config.ts` i `.cloudflare/output/`. `pnpm worker` kör den byggda versionen,
+  så bygg om efter ändringar i dem.
 - Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`.
   De fyra säkerhetshuvudena ska stå i båda, och ett test vaktar det. Övriga tre gäller bara filer, som på Pages.
-- Adresser i `public/_redirects` ska också stå som undantag i `run_worker_first`. Ett test vaktar det.
+- Adresser i `public/_redirects` ska också stå som undantag i `runWorkerFirst`. Ett test vaktar det.
 - Workers svarar 307 på en adress utan snedstreck. `worker/hantera.ts` gör den till 308. Behåll det.
-- Kör `pnpm compare-sites` före ändringar i `wrangler.jsonc`, `worker/` eller `public/_headers` går ut.
+- Kör `pnpm compare-sites` före ändringar i `cloudflare.config.ts`, `worker/` eller `public/_headers` går ut.
   Hela körningen hämtar över 6 000 adresser från produktionen. Använd `--max 50` för ett stickprov och `--sparat`
   för att slippa hämta om.
 

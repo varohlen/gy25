@@ -98,10 +98,10 @@ test("utan bindning svarar sidan ändå", async () => {
 });
 
 test("adresserna i _redirects går förbi Workern", () => {
-  const wrangler = readFileSync(`${root}/wrangler.jsonc`, "utf8");
+  const config = readFileSync(`${root}/cloudflare.config.ts`, "utf8");
   const rader = readFileSync(`${root}/public/_redirects`, "utf8").split("\n").filter((r) => r.trim() && !r.startsWith("#"));
   assert.ok(rader.length);
-  for (const rad of rader) assert.ok(wrangler.includes(`"!${rad.split(/\s+/)[0]}"`), rad);
+  for (const rad of rader) assert.ok(config.includes(`'!${rad.split(/\s+/)[0]}'`), rad);
 });
 
 test("middleware och _headers har samma säkerhetsheaders", () => {
