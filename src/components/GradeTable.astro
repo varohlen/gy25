@@ -1,0 +1,38 @@
+---
+/** Betygskriterierna som tabell från md, staplade per kriterium under md. */
+import { safeHtml } from '../utils/sanitize-html';
+import { buildGradeMap, GRADE_STEPS } from '../utils/grade-criteria';
+
+interface Props {
+  requirements: { text: string; gradeStep?: string }[];
+  title: string;
+}
+
+const { requirements, title } = Astro.props;
+const { gradeMap, maxCriteria } = buildGradeMap(requirements);
+---
+
+<div class="md:overflow-x-auto">
+  <table class="block md:table w-full md:min-w-full md:divide-y md:divide-gray-200">
+    <caption class="sr-only">{title}: kriterier för betygen E, C och A</caption>
+    <thead class="hidden md:table-header-group">
+      <tr class="bg-gray-50">
+        {GRADE_STEPS.map((gradeStep) => (
+          <th scope="col" class="px-6 py-3 text-left text-sm font-medium text-gray-900">Betyget {gradeStep}</th>
+        ))}
+      </tr>
+    </thead>
+    <tbody class="block md:table-row-group bg-white divide-y divide-gray-200">
+      {Array.from({ length: maxCriteria }, (_, index) => (
+        <tr class="block md:table-row py-2 md:py-0">
+          {GRADE_STEPS.map((gradeStep) => (
+            <td class="block md:table-cell py-2 md:px-6 md:py-4 align-top">
+              <p class="md:hidden text-sm font-semibold text-gray-900 mb-1">Betyget {gradeStep}</p>
+              <div class="prose max-w-none" set:html={safeHtml(gradeMap[gradeStep].paragraphs[index] || '—')} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

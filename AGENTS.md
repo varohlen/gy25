@@ -50,6 +50,7 @@ kör `pnpm check` separat. GitHub Actions kör alla tre på varje PR och på `ma
 src/
 ├── pages/{gy25,gy11,compare}/    Ämnen, nivåer/kurser och jämförelser
 ├── pages/andringar/             Innehålls- och webbplatschangelog
+├── pages/compare-data/          Underlag för jämförelserna, en JSON-fil per kod
 ├── components/                 Ämnes-/kursvyer och jämförelsekomponenter
 ├── layouts/                    Gemensamma och versionsspecifika layouter
 ├── content.config.ts           Scheman för collections
@@ -110,6 +111,9 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `pages_build_output_dir`, för då läser Pages filen.
 - Workern skickar http till https. Pages gjorde det själv.
 - `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/client/`.
+- Jämförelsesidan hämtar bara de två ämnen, eller den kurs och nivå, som jämförs, från `/compare-data/<version>/<kod>.json`.
+  Använd inte `getCollection` på en sida med `prerender = false`: då följer alla ämnen (16 MB) med i Workern och läses in
+  vid första visningen. Filerna är interna och länkas inte från sajten.
 - `pnpm build` bygger in `worker/` och `wrangler.jsonc` i `dist/server/`. Wrangler läser den byggda versionen, så bygg om efter
   ändringar i dem.
 - `@astrojs/cloudflare` ligger kvar på version 14. Version 15 ersätter `wrangler.jsonc` och Wrangler med `cloudflare.config.ts` och `cf`.

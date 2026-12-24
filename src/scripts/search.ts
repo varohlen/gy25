@@ -1,5 +1,5 @@
 /**
- * Gemensam klientsökning för GY25- och GY11-listorna.
+ * Gemensam klientsökning för listorna i GY25, GY11 och jämförelseväljaren.
  *
  * Markup som skriptet förväntar sig:
  * - #search-input: sökfältet

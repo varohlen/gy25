@@ -2,7 +2,8 @@
 import { safeHtml } from '../utils/sanitize-html';
 import type { CollectionEntry } from 'astro:content';
 import CopyLinkButton from './CopyLinkButton.astro';
-import { buildGradeMap, type GradeStep } from '../utils/grade-criteria';
+import GradeTable from './GradeTable.astro';
+import GradeViewToggle from './GradeViewToggle.astro';
 
 interface Props {
   requirements: {
@@ -24,12 +25,9 @@ const {
 const gradeAnchor = (gradeStep?: string) =>
   anchorId && gradeStep && ['E', 'C', 'A'].includes(gradeStep) ? `betyg-${gradeStep.toLowerCase()}` : undefined;
 
-const { gradeMap, maxCriteria } = buildGradeMap(requirements);
-
 // Id för aria-controls. Fast, så att bygget blir detsamma när innehållet är det. Komponenten
 // används en gång per sida.
 const contentId = `${anchorId ?? 'gradereq'}-content`;
-const gradeSteps: GradeStep[] = ['E', 'C', 'A'];
 
 ---
 
@@ -50,26 +48,7 @@ const gradeSteps: GradeStep[] = ['E', 'C', 'A'];
     </h2>
     <div class="flex flex-wrap items-center gap-3">
       {anchorId && <CopyLinkButton anchor={anchorId} label={title} />}
-      <div class="flex gap-2" role="group" aria-label="Visa betygskriterier som">
-        <button
-          type="button"
-          class="view-toggle px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-          data-view="list"
-          data-active="true"
-          aria-pressed="true"
-        >
-          Lista
-        </button>
-        <button
-          type="button"
-          class="view-toggle px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-          data-view="table"
-          data-active="false"
-          aria-pressed="false"
-        >
-          Tabell
-        </button>
-      </div>
+      <GradeViewToggle />
     </div>
   </div>
 
@@ -95,53 +74,18 @@ const gradeSteps: GradeStep[] = ['E', 'C', 'A'];
       </div>
     </div>
 
-    <!-- Table View: tabell från md, staplad per kriterium under md -->
+    <!-- Table View -->
     <div 
       class="view-content p-6" 
       data-view="table"
       style="display: none;"
     >
-      <div class="md:overflow-x-auto">
-        <table class="block md:table w-full md:min-w-full md:divide-y md:divide-gray-200">
-          <caption class="sr-only">{title}: kriterier för betygen E, C och A</caption>
-          <thead class="hidden md:table-header-group">
-            <tr class="bg-gray-50">
-              {gradeSteps.map((gradeStep) => (
-                <th scope="col" class="px-6 py-3 text-left text-sm font-medium text-gray-900">Betyget {gradeStep}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody class="block md:table-row-group bg-white divide-y divide-gray-200">
-            {Array.from({ length: maxCriteria }, (_, index) => (
-              <tr class="block md:table-row py-2 md:py-0">
-                {gradeSteps.map((gradeStep) => (
-                  <td class="block md:table-cell py-2 md:px-6 md:py-4 align-top">
-                    <p class="md:hidden text-sm font-semibold text-gray-900 mb-1">Betyget {gradeStep}</p>
-                    <div class="prose max-w-none" set:html={safeHtml(gradeMap[gradeStep].paragraphs[index] || '—')} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <GradeTable requirements={requirements} title={title} />
     </div>
   </div>
 </section>
 
 <style>
-  .view-toggle[data-active="true"] {
-    background-color: rgb(37 99 235);
-    color: white;
-  }
-  .view-toggle[data-active="false"] {
-    background-color: rgb(243 244 246);
-    color: rgb(75 85 99);
-  }
-  .view-toggle[data-active="false"]:hover {
-    background-color: rgb(229 231 235);
-  }
-  
   .toggle-button svg {
     @apply text-gray-600 transition-transform;
   }
@@ -152,40 +96,18 @@ const gradeSteps: GradeStep[] = ['E', 'C', 'A'];
 </style>
 
 <script>
+  import { initGradeView } from '../scripts/grade-view';
+
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll<HTMLElement>('[data-gradereq]').forEach((root) => {
-      // View toggle functionality
-      const viewToggles = root.querySelectorAll<HTMLButtonElement>('.view-toggle');
-      const viewContents = root.querySelectorAll<HTMLElement>('.view-content');
-
-      const applyView = (view: string | null) => {
-        viewToggles.forEach((t) => {
-          const active = t.getAttribute('data-view') === view;
-          t.setAttribute('data-active', String(active));
-          t.setAttribute('aria-pressed', String(active));
-        });
-
-        viewContents.forEach((content) => {
-          content.style.display = content.getAttribute('data-view') === view ? '' : 'none';
-        });
-      };
-
       // Vyn sparas i ?vy=tabell (listvyn är standard och syns inte i URL:en)
-      if (new URLSearchParams(window.location.search).get('vy') === 'tabell') {
-        applyView('table');
-      }
-
-      viewToggles.forEach((toggle) => {
-        toggle.addEventListener('click', () => {
-          const view = toggle.getAttribute('data-view');
-          applyView(view);
-
-          const url = new URL(window.location.href);
-          if (view === 'table') url.searchParams.set('vy', 'tabell');
-          else url.searchParams.delete('vy');
-          history.replaceState(history.state, '', url);
-        });
+      const { show } = initGradeView(root, (view) => {
+        const url = new URL(window.location.href);
+        if (view === 'table') url.searchParams.set('vy', 'tabell');
+        else url.searchParams.delete('vy');
+        history.replaceState(history.state, '', url);
       });
+      if (new URLSearchParams(window.location.search).get('vy') === 'tabell') show('table');
 
       // Fäll ihop/ut: hidden tar bort innehållet ur tabbordningen
       const toggleButton = root.querySelector<HTMLButtonElement>('.toggle-button');

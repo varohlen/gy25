@@ -1,0 +1,43 @@
+---
+/** Knapparna Lista och Tabell. Kopplas till innehållet med initGradeView i scripts/grade-view.ts. */
+interface Props {
+  label?: string;
+}
+
+const { label = 'Visa betygskriterier som' } = Astro.props;
+---
+
+<div class="flex gap-2" role="group" aria-label={label}>
+  <button
+    type="button"
+    class="view-toggle px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+    data-view="list"
+    data-active="true"
+    aria-pressed="true"
+  >
+    Lista
+  </button>
+  <button
+    type="button"
+    class="view-toggle px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+    data-view="table"
+    data-active="false"
+    aria-pressed="false"
+  >
+    Tabell
+  </button>
+</div>
+
+<style>
+  .view-toggle[data-active="true"] {
+    background-color: rgb(37 99 235);
+    color: white;
+  }
+  .view-toggle[data-active="false"] {
+    background-color: rgb(243 244 246);
+    color: rgb(75 85 99);
+  }
+  .view-toggle[data-active="false"]:hover {
+    background-color: rgb(229 231 235);
+  }
+</style>
