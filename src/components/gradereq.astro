@@ -26,9 +26,9 @@ const gradeAnchor = (gradeStep?: string) =>
 
 const { gradeMap, maxCriteria } = buildGradeMap(requirements);
 
-// Unika id:n per instans (aria-controls)
-const uid = `gradereq-${Math.random().toString(36).slice(2, 8)}`;
-const contentId = `${uid}-content`;
+// Id för aria-controls. Fast, så att bygget blir detsamma när innehållet är det. Komponenten
+// används en gång per sida.
+const contentId = `${anchorId ?? 'gradereq'}-content`;
 const gradeSteps: GradeStep[] = ['E', 'C', 'A'];
 
 ---

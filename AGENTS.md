@@ -34,7 +34,8 @@ pnpm subject-diff -- --version gy25 --code FYSK   # Skriv ämnesdiff
 ```
 
 Kör `pnpm build` och `pnpm test` före PR. Byggkommandot kör inte `astro check`;
-kör `pnpm check` separat. Det finns inget lint-skript.
+kör `pnpm check` separat. GitHub Actions kör alla tre på varje PR och på `main`
+(`.github/workflows/ci.yml`). Det finns inget lint-skript.
 
 ## Stack
 
