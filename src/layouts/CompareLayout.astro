@@ -18,6 +18,7 @@ const intro = activeView === 'subjects'
   : 'Välj en kurs i GY11 och en nivå i GY25. Tryck sedan på Jämför.';
 const gy11EmptyText = activeView === 'subjects' ? 'Välj ett GY11-ämne' : 'Välj en GY11-kurs';
 const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Välj en GY25-nivå';
+const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller nivå';
 ---
 
 <Layout title={title} description={description}>
@@ -133,12 +134,12 @@ const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Väl
     </section>
 
     <!-- Search -->
-    <div class="flex justify-center mb-8">
+    <div class="flex flex-col items-center gap-2 mb-8">
       <div class="w-full max-w-xl relative">
-        <label for="search" class="sr-only">Sök ämne eller kurs</label>
+        <label for="search-input" class="sr-only">{searchLabel}</label>
         <input
           type="search"
-          id="search"
+          id="search-input"
           placeholder="Sök..."
           class="w-full px-4 py-3 text-lg rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
         />
@@ -157,10 +158,14 @@ const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Väl
           />
         </svg>
       </div>
+      <p id="search-status" role="status" class="text-sm text-gray-600 min-h-[1.25rem]"></p>
     </div>
 
     <!-- Main Content -->
     <slot />
+    <div id="no-results" class="hidden text-center py-8 text-gray-500">
+      Inga resultat hittades
+    </div>
   </div>
 </Layout>
 
@@ -186,6 +191,8 @@ const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Väl
 </style>
 
 <script>
+  import { initSearch } from '../scripts/search';
+
   type Version = 'gy11' | 'gy25';
 
   interface Selection {
@@ -204,7 +211,6 @@ const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Väl
 
   const selected: Record<Version, Selection | null> = { gy11: null, gy25: null };
 
-  const searchInput = document.getElementById('search') as HTMLInputElement;
   const compareButton = document.getElementById('compare-button') as HTMLButtonElement;
   const comparisonBox = document.getElementById('comparison-box') as HTMLElement;
   const statusRegion = document.getElementById('compare-status') as HTMLElement;
@@ -329,14 +335,7 @@ const gy25EmptyText = activeView === 'subjects' ? 'Välj ett GY25-ämne' : 'Väl
     }
   });
 
-  // Search functionality
-  searchInput.addEventListener('input', () => {
-    const searchTerm = searchInput.value.toLowerCase();
-    document.querySelectorAll<HTMLElement>('[data-compare-card]').forEach((card) => {
-      const searchData = card.dataset.search || '';
-      card.classList.toggle('hidden', !searchData.includes(searchTerm));
-    });
-  });
+  initSearch();
 
   // Handle compare button click
   compareButton.addEventListener('click', () => {
