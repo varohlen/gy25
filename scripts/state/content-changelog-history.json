@@ -2,6 +2,48 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "id": "2026-12-24T11:37:06.988Z-a598599a-5d67-4655-8db8-f337a8a75041",
+      "recordedAt": "2026-12-24T11:37:06.988Z",
+      "fromUpdatedAt": "2026-11-19T16:05:16.351Z",
+      "toUpdatedAt": "2026-12-24T11:37:06.988Z",
+      "baselineLabel": "Diff from previous sync (2026-11-19T16:05:16.351Z -> 2026-12-24T11:37:06.988Z)",
+      "edgeCase": {
+        "initialResync": false,
+        "longGapDays": null
+      },
+      "apiMetadata": {
+        "apiVersion": "1.18.0-SNAPSHOT",
+        "apiReleased": "2026-12-02",
+        "apiStatus": "active"
+      },
+      "versions": {
+        "gy11": {
+          "subjectCount": 311,
+          "fetchedCount": 0,
+          "removedCount": 0,
+          "unchangedCount": 311,
+          "addedCodes": [],
+          "removedCodes": [],
+          "changedCodes": []
+        },
+        "gy25": {
+          "subjectCount": 569,
+          "fetchedCount": 5,
+          "removedCount": 0,
+          "unchangedCount": 564,
+          "addedCodes": [],
+          "removedCodes": [],
+          "changedCodes": [
+            "MODF",
+            "MODG",
+            "MODO",
+            "MODY",
+            "NATV"
+          ]
+        }
+      }
+    },
+    {
       "id": "2026-11-19T16:05:16.351Z-c177e66d-365d-4999-993f-5d6ad865e15f",
       "recordedAt": "2026-11-19T16:05:16.351Z",
       "fromUpdatedAt": "2026-10-06T11:22:08.731Z",

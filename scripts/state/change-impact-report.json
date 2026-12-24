@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T16:07:55.222Z",
+  "generatedAt": "2026-12-24T11:37:09.858Z",
   "baseline": "git HEAD vs current workspace",
   "gy11": {
     "totalChanged": 0,
@@ -11,22 +11,73 @@
     "entries": []
   },
   "gy25": {
-    "totalChanged": 1,
+    "totalChanged": 5,
     "buckets": {
-      "high": [],
-      "medium": [
-        "ATVO"
+      "high": [
+        "MODO"
       ],
-      "low": []
+      "medium": [
+        "MODF",
+        "MODY",
+        "NATV"
+      ],
+      "low": [
+        "MODG"
+      ]
     },
     "entries": [
       {
-        "code": "ATVO",
-        "name": "ATV- och motorcykelteknik",
-        "modifiedDate": "2025-12-11",
-        "versionInfo": "Första versionen",
-        "filePath": "src/content/gy25-subjects/ATVO.json",
+        "code": "MODF",
+        "name": "Moderna språk – fördjupning",
+        "modifiedDate": "2026-12-04",
+        "versionInfo": "Justerad enligt SKOLFS samt rättat stavfel.",
+        "filePath": "src/content/gy25-subjects/MODF.json",
         "level": "medium",
+        "summary": {
+          "addedCourses": [],
+          "removedCourses": [],
+          "purposeChanged": true,
+          "subjectCentralChanged": false,
+          "knowledgeChanged": false,
+          "gradeCriteriaChanged": false,
+          "courseCentralChangedCodes": [
+            "MODF3000X"
+          ],
+          "courseMetaChangedCodes": [
+            "MODF1000X",
+            "MODF2000X",
+            "MODF3000X"
+          ],
+          "metadataChanged": [
+            "startDate",
+            "modifiedDate",
+            "versionInfo",
+            "skolfsAndring",
+            "lastUpdated"
+          ],
+          "nameChanged": false,
+          "descriptionChanged": false,
+          "contentRemoved": false,
+          "courseKnowledgeChangedCodes": []
+        },
+        "details": {
+          "purpose": [
+            "Formuleringar har reviderats."
+          ],
+          "centralContent": [],
+          "gradeCriteria": [],
+          "courses": [
+            "Nivå 3 (MODF3000X): En formulering har justerats."
+          ]
+        }
+      },
+      {
+        "code": "MODG",
+        "name": "Moderna språk – grund",
+        "modifiedDate": "2026-12-04",
+        "versionInfo": "Rättat stavfel.",
+        "filePath": "src/content/gy25-subjects/MODG.json",
+        "level": "low",
         "summary": {
           "addedCourses": [],
           "removedCourses": [],
@@ -34,22 +85,144 @@
           "subjectCentralChanged": false,
           "knowledgeChanged": false,
           "gradeCriteriaChanged": false,
-          "courseCentralChangedCodes": [
-            "ATVO1000X"
+          "courseCentralChangedCodes": [],
+          "courseMetaChangedCodes": [
+            "MODG1000X"
           ],
-          "courseMetaChangedCodes": [],
           "metadataChanged": [
             "modifiedDate",
+            "versionInfo",
+            "skolfsAndring",
             "lastUpdated"
-          ]
+          ],
+          "nameChanged": false,
+          "descriptionChanged": false,
+          "contentRemoved": false,
+          "courseKnowledgeChangedCodes": []
         },
         "details": {
           "purpose": [],
           "centralContent": [],
           "gradeCriteria": [],
-          "courses": [
-            "Nivå 1 (ATVO1000X): Tillagt: Olika ATV, motorcyklar och deras användningsområden samt fordonens konstruktion, funktion, system och komponenter."
-          ]
+          "courses": []
+        }
+      },
+      {
+        "code": "MODO",
+        "name": "Moderna språk – fortsättning",
+        "modifiedDate": "2026-12-04",
+        "versionInfo": "Justerad enligt SKOLFS samt rättat stavfel.",
+        "filePath": "src/content/gy25-subjects/MODO.json",
+        "level": "high",
+        "summary": {
+          "addedCourses": [],
+          "removedCourses": [],
+          "purposeChanged": true,
+          "subjectCentralChanged": false,
+          "knowledgeChanged": true,
+          "gradeCriteriaChanged": true,
+          "courseCentralChangedCodes": [],
+          "courseMetaChangedCodes": [
+            "MODO1000X",
+            "MODO2000X"
+          ],
+          "metadataChanged": [
+            "startDate",
+            "modifiedDate",
+            "versionInfo",
+            "skolfsAndring",
+            "lastUpdated"
+          ],
+          "nameChanged": false,
+          "descriptionChanged": false,
+          "contentRemoved": false,
+          "courseKnowledgeChangedCodes": []
+        },
+        "details": {
+          "purpose": [
+            "Formuleringar har reviderats."
+          ],
+          "centralContent": [],
+          "gradeCriteria": [
+            "Betyg C: En formulering har justerats."
+          ],
+          "courses": []
+        }
+      },
+      {
+        "code": "MODY",
+        "name": "Moderna språk – nybörjare",
+        "modifiedDate": "2026-12-04",
+        "versionInfo": "Rättat stavfel.",
+        "filePath": "src/content/gy25-subjects/MODY.json",
+        "level": "medium",
+        "summary": {
+          "addedCourses": [],
+          "removedCourses": [],
+          "purposeChanged": true,
+          "subjectCentralChanged": false,
+          "knowledgeChanged": false,
+          "gradeCriteriaChanged": false,
+          "courseCentralChangedCodes": [],
+          "courseMetaChangedCodes": [
+            "MODY1000X"
+          ],
+          "metadataChanged": [
+            "modifiedDate",
+            "versionInfo",
+            "skolfsAndring",
+            "lastUpdated"
+          ],
+          "nameChanged": false,
+          "descriptionChanged": false,
+          "contentRemoved": false,
+          "courseKnowledgeChangedCodes": []
+        },
+        "details": {
+          "purpose": [
+            "Formuleringar har reviderats."
+          ],
+          "centralContent": [],
+          "gradeCriteria": [],
+          "courses": []
+        }
+      },
+      {
+        "code": "NATV",
+        "name": "Nätverksteknologier",
+        "modifiedDate": "2026-12-07",
+        "versionInfo": "Justerat format på text",
+        "filePath": "src/content/gy25-subjects/NATV.json",
+        "level": "medium",
+        "summary": {
+          "addedCourses": [],
+          "removedCourses": [],
+          "purposeChanged": true,
+          "subjectCentralChanged": false,
+          "knowledgeChanged": false,
+          "gradeCriteriaChanged": false,
+          "courseCentralChangedCodes": [],
+          "courseMetaChangedCodes": [
+            "NATV1000X",
+            "NATV2000X"
+          ],
+          "metadataChanged": [
+            "modifiedDate",
+            "versionInfo",
+            "lastUpdated"
+          ],
+          "nameChanged": false,
+          "descriptionChanged": false,
+          "contentRemoved": false,
+          "courseKnowledgeChangedCodes": []
+        },
+        "details": {
+          "purpose": [
+            "Formuleringar har reviderats."
+          ],
+          "centralContent": [],
+          "gradeCriteria": [],
+          "courses": []
         }
       }
     ]

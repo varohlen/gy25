@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-19T16:05:16.351Z",
+  "generatedAt": "2026-12-24T11:37:06.988Z",
   "apiMetadata": {
-    "apiVersion": "1.16.2-SNAPSHOT",
-    "apiReleased": "2026-05-08",
+    "apiVersion": "1.18.0-SNAPSHOT",
+    "apiReleased": "2026-12-02",
     "apiStatus": "active"
   },
   "gy25DateOverride": null,
@@ -26,18 +26,26 @@
       "version": "gy25",
       "status": "ok",
       "subjectCount": 569,
-      "toFetchCount": 1,
-      "fetchedCount": 1,
+      "toFetchCount": 5,
+      "fetchedCount": 5,
       "removedCount": 0,
-      "unchangedCount": 568,
+      "unchangedCount": 564,
       "addedSample": [],
       "removedSample": [],
       "changedSample": [
-        "ATVO"
+        "MODF",
+        "MODG",
+        "MODO",
+        "MODY",
+        "NATV"
       ],
       "addedCodes": [],
       "changedCodes": [
-        "ATVO"
+        "MODF",
+        "MODG",
+        "MODO",
+        "MODY",
+        "NATV"
       ],
       "removedCodes": []
     }
