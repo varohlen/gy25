@@ -162,3 +162,100 @@ test("borttagningar inom taket och giltig metadata skrivs som vanligt", () => {
     env.cleanup();
   }
 });
+
+type Subject = ReturnType<typeof subject> & { knowledgeRequirements?: Array<{ gradeStep: string; text: string }> };
+const LONG = "En punkt i det centrala innehållet som beskriver vad undervisningen ska behandla. ".repeat(10);
+const full = (code: string, date?: string): Subject => ({
+  ...subject(code, date),
+  courses: [{ code: `${code}1000X`, name: "Nivå 1", centralContent: { text: `<p>${LONG}</p>` } }],
+  knowledgeRequirements: [{ gradeStep: "E", text: `<p>${LONG}</p>` }],
+});
+
+// AAAA finns lokalt med fullt innehåll. Skolverket skickar en ny version av AAAA och en riktig ändring av BBBB.
+function setupLoss(after: Subject) {
+  const env = setup({ gy11: GY11, gy25: GY25 });
+  const file = (code: string) => path.join(env.cwd, `src/content/gy25-subjects/${code}.json`);
+  const reportPath = path.join(env.cwd, "scripts/state/fetch-report-latest.json");
+  writeFileSync(file("AAAA"), JSON.stringify(full("AAAA")));
+  mkdirSync(path.dirname(reportPath), { recursive: true });
+  writeFileSync(reportPath, JSON.stringify({ generatedAt: "2026-01-01T00:00:00.000Z" }));
+  const changed = { ...subject("BBBB", "2026-11-11"), name: "Nytt namn" };
+  const live = [after, changed, ...GY25.slice(2).map((code) => subject(code))];
+  const api: MockApi = { ...validApi(), gy25: list(live), subjects: { AAAA: after, BBBB: changed } };
+  return {
+    ...env,
+    run: (...args: string[]) => env.sync(api, args),
+    local: (code: string) => JSON.parse(readFileSync(file(code), "utf8")),
+    generatedAt: () => JSON.parse(readFileSync(reportPath, "utf8")).generatedAt as string,
+  };
+}
+
+const NEW = "2026-11-11";
+const losses: Array<[string, Subject, RegExp]> = [
+  ["tomt centralt innehåll (NATV)", { ...full("AAAA", NEW), courses: [{ code: "AAAA1000X", name: "Nivå 1", centralContent: { text: "<p> </p>" } }] }, /AAAA: AAAA1000X: centralt innehåll saknas/],
+  ["bara inledningsmeningen kvar (ATVO)", { ...full("AAAA", NEW), courses: [{ code: "AAAA1000X", name: "Nivå 1", centralContent: { text: "Undervisningen ska behandla följande:" } }] }, /centralt innehåll har krympt från \d+ till \d+ tecken/],
+  ["betygskriterierna borta", { ...full("AAAA", NEW), knowledgeRequirements: [] }, /AAAA: betygskriterierna saknas/],
+  ["syftet borta", { ...full("AAAA", NEW), purpose: "" }, /AAAA: syftet saknas/],
+  ["en nivå borta", { ...full("AAAA", NEW), courses: [] }, /AAAA1000X: finns inte längre/],
+];
+
+for (const [name, after, message] of losses) {
+  test(`synken stannar när innehåll försvinner: ${name}`, () => {
+    const env = setupLoss(after);
+    try {
+      const result = env.run();
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, message);
+      assert.equal(env.local("AAAA").modifiedDate, "2026-09-01");
+      assert.equal(env.local("BBBB").modifiedDate, "2026-09-01", "inget annat ämne får sparas");
+      assert.deepEqual(env.metadata(), env.previousMetadata);
+      assert.equal(env.generatedAt(), "2026-01-01T00:00:00.000Z", "Senast hämtad får inte flyttas fram");
+    } finally {
+      env.cleanup();
+    }
+  });
+}
+
+test("--skip behåller den lokala versionen och synkar resten", () => {
+  const env = setupLoss(losses[0][1]);
+  try {
+    const typo = env.run("--skip=AAAX,AAAA");
+    assert.notEqual(typo.status, 0);
+    assert.match(typo.stderr, /Okänd ämneskod i --skip: AAAX/);
+    assert.equal(env.local("BBBB").modifiedDate, "2026-09-01");
+
+    // Med `--` före flaggan, som `pnpm fetch-data -- --skip=AAAA` ger.
+    const result = env.run("--", "--skip=AAAA");
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(env.local("AAAA"), full("AAAA"), "filen är orörd, så nästa kontroll flaggar ämnet igen");
+    assert.equal(env.local("BBBB").modifiedDate, NEW);
+    assert.notEqual(env.generatedAt(), "2026-01-01T00:00:00.000Z");
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("--allow-content-loss godkänner bara det angivna ämnet", () => {
+  const env = setupLoss(losses[0][1]);
+  try {
+    assert.notEqual(env.run("--allow-content-loss=BBBB").status, 0);
+    const result = env.run("--allow-content-loss=AAAA");
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(env.local("AAAA").modifiedDate, NEW);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test("ändrad HTML och en kortare text stoppar inte synken", () => {
+  const after = full("AAAA", NEW);
+  after.courses[0].centralContent.text = `<ul><li>${LONG.slice(0, 600)}</li></ul>`;
+  const env = setupLoss(after);
+  try {
+    const result = env.run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(env.local("AAAA").modifiedDate, NEW);
+  } finally {
+    env.cleanup();
+  }
+});

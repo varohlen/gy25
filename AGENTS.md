@@ -77,6 +77,10 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - GY25-nivåer använder fortfarande fältet `courses` och parametern `[courseCode]`.
 - Uppdatera läroplansdata via `fetch-data`; synken hämtar nya ämnen och ämnen med
   ändrat `modifiedDate`, och tar bort lokala ämnesfiler som saknas i API-listan.
+- Synken stannar utan att spara något om syfte, centralt innehåll, betygskriterier eller en nivå försvinner eller
+  krymper till under hälften. Det har varit fel i API:t båda gångerna det hänt (ATVO, NATV). Visa användaren vad som
+  saknas. Kör om med `pnpm fetch-data --skip=NATV` för att behålla den lokala versionen och synka resten, eller med
+  `--allow-content-loss=NATV` om användaren bekräftar att ändringen är riktig.
 - Kör `analyze-changes` efter datasynk och före commit. Rapporten jämför
   arbetskatalogen med `HEAD` och skriver till `scripts/state/`.
 - Detaljrapporter per innehållsuppdatering sparas i `scripts/state/change-reports/`

@@ -3,18 +3,27 @@
  *
  * Användning:
  *   pnpm fetch-data                        # vanlig synk
- *   pnpm fetch-data -- --allow-removals    # tillåt fler borttagningar än taket
+ *   pnpm fetch-data --allow-removals       # tillåt fler borttagningar än taket
+ *   pnpm fetch-data --skip=NATV            # behåll den lokala versionen av ämnet, synka resten
+ *   pnpm fetch-data --allow-content-loss=NATV  # godkänn att ämnet har förlorat innehåll
+ *
+ * --skip och --allow-content-loss tar flera ämneskoder med komma emellan.
  *
  * Skydd mot trasiga API-svar: ämneslistan valideras innan något skrivs, och en
  * version får som mest ta bort max(5, 2 % av de lokala ämnena) per körning.
  * Fler borttagningar avbryter versionen med fel, om inte --allow-removals anges.
+ * Synken stannar också om syfte, centralt innehåll, betygskriterier eller en nivå
+ * försvinner eller krymper kraftigt i ett ämne, se lib/content-loss.ts.
+ * Vid fel sparas inga ämnen, och rapporten som sajten läser "Senast hämtad" från ändras inte.
  */
 import axios from 'axios';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { parseArgs } from 'util';
 import type { FetchHistoryEntry, VersionKey } from '../src/utils/changelog';
 import { archivePreviousChangeImpactReport } from './lib/change-report-history';
+import { findContentLosses } from './lib/content-loss';
 import { sanitizeHtml } from '../src/utils/sanitize-html';
 
 const ROOT_DIR = process.cwd();
@@ -30,7 +39,20 @@ const GY25_DATE_OVERRIDE = process.env.SKOLVERKET_GY25_DATE?.trim();
 const REQUEST_DELAY_MS = 60;
 const FETCH_MAX_ATTEMPTS = 4;
 const FETCH_BASE_DELAY_MS = 500;
-const ALLOW_REMOVALS = process.argv.includes('--allow-removals');
+// `pnpm fetch-data -- --flagga` skickar med `--`, som annars skulle göra flaggorna till vanliga ord.
+const { values: ARGS } = parseArgs({
+  args: process.argv.slice(2).filter(arg => arg !== '--'),
+  options: {
+    'allow-removals': { type: 'boolean', default: false },
+    'allow-content-loss': { type: 'string', multiple: true, default: [] },
+    skip: { type: 'string', multiple: true, default: [] },
+  },
+});
+const toCodes = (values: string[]) =>
+  new Set(values.flatMap(value => value.split(',')).map(code => code.trim().toUpperCase()).filter(Boolean));
+const ALLOW_REMOVALS = ARGS['allow-removals'];
+const ALLOW_CONTENT_LOSS = toCodes(ARGS['allow-content-loss']);
+const SKIP = toCodes(ARGS.skip);
 const REMOVAL_LIMIT_MIN = 5;
 const REMOVAL_LIMIT_SHARE = 0.02;
 
@@ -89,7 +111,7 @@ interface FetchState {
 
 interface VersionReport {
   version: VersionKey;
-  status: 'ok' | 'error';
+  status: 'ok';
   subjectCount: number;
   toFetchCount: number;
   fetchedCount: number;
@@ -101,7 +123,6 @@ interface VersionReport {
   addedCodes?: string[];
   removedCodes?: string[];
   changedCodes?: string[];
-  error?: string;
 }
 
 interface FetchReport {
@@ -277,9 +298,8 @@ async function saveSubject(version: VersionKey, subject: Record<string, unknown>
   }
 
   const filePath = path.join(CONTENT_DIR, `${version}-subjects`, `${code}.json`);
-  const sanitized = sanitizeSubjectHtml(subject);
   const content = {
-    ...sanitized,
+    ...subject,
     version,
     lastUpdated: now,
   };
@@ -372,6 +392,7 @@ async function processVersion(
   report: VersionReport;
   state: VersionState;
   hadChanges: boolean;
+  skippedCodes: string[];
   changedCodes: string[];
   addedCodes: string[];
   removedCodes: string[];
@@ -396,6 +417,7 @@ async function processVersion(
   const addedCodes: string[] = [];
 
   for (const subject of liveSubjects) {
+    if (SKIP.has(subject.code)) continue;
     const local = localSubjects.get(subject.code);
     if (!local) {
       toFetch.push(subject);
@@ -411,7 +433,7 @@ async function processVersion(
   }
 
   const toRemove = [...localSubjects.entries()]
-    .filter(([code]) => !liveCodes.has(code))
+    .filter(([code]) => !liveCodes.has(code) && !SKIP.has(code))
     .map(([, local]) => local);
 
   const removalLimit = getRemovalLimit(localSubjects.size);
@@ -433,15 +455,29 @@ async function processVersion(
   report.removedCodes = toRemove.map(entry => entry.code).sort();
 
   const fetchedSubjects: Array<{ code: string; detail: Record<string, unknown> }> = [];
+  const losses: string[] = [];
 
   for (let index = 0; index < toFetch.length; index += 1) {
     const subject = toFetch[index];
-    const detail = await fetchSubjectDetails(subject.code, version);
+    const detail = sanitizeSubjectHtml(await fetchSubjectDetails(subject.code, version));
+    const local = localSubjects.get(subject.code);
+    if (!ALLOW_CONTENT_LOSS.has(subject.code)) {
+      const before = local ? JSON.parse(await fs.readFile(local.filePath, 'utf8')) : null;
+      losses.push(...findContentLosses(before, detail).map(loss => `  ${subject.code}: ${loss}`));
+    }
     fetchedSubjects.push({ code: subject.code, detail });
 
     if (index < toFetch.length - 1) {
       await sleep(REQUEST_DELAY_MS);
     }
+  }
+
+  if (losses.length > 0) {
+    throw new Error(
+      `${version.toUpperCase()}: innehåll saknas i Skolverkets svar:\n${losses.join('\n')}\n` +
+        'Kontrollera ämnena hos Skolverket. Kör sedan om med --skip=<kod> för att behålla den lokala versionen, ' +
+        'eller --allow-content-loss=<kod> om ändringen är riktig.',
+    );
   }
 
   const apply = async () => {
@@ -463,6 +499,7 @@ async function processVersion(
     report,
     state,
     hadChanges,
+    skippedCodes: [...SKIP].filter(code => liveCodes.has(code) || localSubjects.has(code)),
     changedCodes: [...changedCodes].sort(),
     addedCodes: [...addedCodes].sort(),
     removedCodes: toRemove.map(entry => entry.code).sort(),
@@ -630,25 +667,31 @@ async function main() {
         prepared.push(result);
       } catch (error) {
         hadErrors = true;
-        versionReports[version] = {
-          ...createVersionReport(version),
-          status: 'error',
-          error: error instanceof Error ? error.message : String(error),
-        };
         console.error(`${version.toUpperCase()} failed:`, error);
       }
     }
 
+    const skipped = new Set(prepared.flatMap(result => result.skippedCodes));
+    const unknownSkips = [...SKIP].filter(code => !skipped.has(code));
+    if (!hadErrors && unknownSkips.length > 0) {
+      hadErrors = true;
+      console.error(`Okänd ämneskod i --skip: ${unknownSkips.join(', ')}`);
+    }
+
     if (hadErrors) {
-      console.error('\nNo subject files were written because at least one version failed.');
-    } else {
-      for (const result of prepared) {
-        await result.apply();
-        hadChanges = hadChanges || result.hadChanges;
-        console.log(
-          `${result.report.version.toUpperCase()}: ${result.report.fetchedCount} fetched, ${result.report.removedCount} removed, ${result.report.unchangedCount} unchanged`,
-        );
-      }
+      console.error('\nNothing was written because of the errors above.');
+      process.exit(1);
+    }
+
+    for (const result of prepared) {
+      await result.apply();
+      hadChanges = hadChanges || result.hadChanges;
+      console.log(
+        `${result.report.version.toUpperCase()}: ${result.report.fetchedCount} fetched, ${result.report.removedCount} removed, ${result.report.unchangedCount} unchanged`,
+      );
+    }
+    if (SKIP.size > 0) {
+      console.log(`Skipped, local version kept: ${[...SKIP].join(', ')}`);
     }
 
     const report: FetchReport = {
@@ -662,39 +705,32 @@ async function main() {
     await saveAPIMetadata(currentMetadata);
     await saveFetchReport(report);
 
-    if (!hadErrors) {
-      if (!versionStates.gy11 || !versionStates.gy25) {
-        throw new Error('Missing version state after successful processing run.');
-      }
-
-      const fullVersionStates: Record<VersionKey, VersionState> = {
-        gy11: versionStates.gy11,
-        gy25: versionStates.gy25,
-      };
-
-      const state: FetchState = {
-        apiVersion: currentMetadata.apiVersion,
-        apiReleased: currentMetadata.apiReleased,
-        apiStatus: currentMetadata.apiStatus,
-        updatedAt: now,
-        versions: fullVersionStates,
-      };
-      await saveFetchState(state);
-
-      if (hadChanges) {
-        const historyEntry = createHistoryEntry({
-          now,
-          previousState,
-          apiMetadata: currentMetadata,
-          versionReports,
-        });
-        await appendHistoryEntry(historyEntry);
-      }
+    if (!versionStates.gy11 || !versionStates.gy25) {
+      throw new Error('Missing version state after successful processing run.');
     }
 
-    if (hadErrors) {
-      console.error('\nCompleted with errors. See scripts/state/fetch-report-latest.json for details.');
-      process.exit(1);
+    const fullVersionStates: Record<VersionKey, VersionState> = {
+      gy11: versionStates.gy11,
+      gy25: versionStates.gy25,
+    };
+
+    const state: FetchState = {
+      apiVersion: currentMetadata.apiVersion,
+      apiReleased: currentMetadata.apiReleased,
+      apiStatus: currentMetadata.apiStatus,
+      updatedAt: now,
+      versions: fullVersionStates,
+    };
+    await saveFetchState(state);
+
+    if (hadChanges) {
+      const historyEntry = createHistoryEntry({
+        now,
+        previousState,
+        apiMetadata: currentMetadata,
+        versionReports,
+      });
+      await appendHistoryEntry(historyEntry);
     }
 
     if (hadChanges) {
