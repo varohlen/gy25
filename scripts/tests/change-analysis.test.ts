@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { getImpactLabel, summarizeSubjectChange, type SubjectChangeEntry } from "../../src/utils/changelog";
+import { getImpactLabel, isLevelAffected, isPedagogical, pedagogicalSummary, summarizeSubjectChange, type SubjectChangeEntry } from "../../src/utils/changelog";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const tsx = path.join(root, "node_modules/tsx/dist/loader.mjs");
@@ -32,7 +32,8 @@ const gy11Subject = (code: string) => ({
 
 type Doc = ReturnType<typeof gy11Subject>;
 
-function analyze(changes: Array<{ code: string; before: Doc; after: Doc }>) {
+/** Kör analysskriptet på ändringarna i ett eget git-repo och ger filen som det skrev. */
+function runScript(changes: Array<{ code: string; before: Doc; after: Doc }>, args: string[], output: string): string {
   const cwd = mkdtempSync(path.join(os.tmpdir(), "gy25-change-analysis-"));
   const write = (code: string, doc: Doc) => {
     const filePath = path.join(cwd, `src/content/gy11-subjects/${code}.json`);
@@ -47,12 +48,16 @@ function analyze(changes: Array<{ code: string; before: Doc; after: Doc }>) {
     git(["add", "."]);
     git(["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Baseline"]);
     for (const change of changes) write(change.code, change.after);
-    execFileSync(process.execPath, ["--import", tsx, analyzeScript, "report"], { cwd, stdio: ["ignore", "pipe", "pipe"] });
-    const report = JSON.parse(readFileSync(path.join(cwd, "scripts/state/change-impact-report.json"), "utf8"));
-    return new Map<string, SubjectChangeEntry>(report.gy11.entries.map((entry: SubjectChangeEntry) => [entry.code, entry]));
+    execFileSync(process.execPath, ["--import", tsx, analyzeScript, ...args], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    return readFileSync(path.join(cwd, "scripts/state", output), "utf8");
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+}
+
+function analyze(changes: Array<{ code: string; before: Doc; after: Doc }>) {
+  const report = JSON.parse(runScript(changes, ["report"], "change-impact-report.json"));
+  return new Map<string, SubjectChangeEntry>(report.gy11.entries.map((entry: SubjectChangeEntry) => [entry.code, entry]));
 }
 
 const variant = (code: string, edit: (doc: Doc) => void) => {
@@ -117,8 +122,10 @@ test("analysen klassar GY11-ämnen efter faktiska innehållsändringar", () => {
   assert.equal(omfo.summary.contentRemoved, false, "en omformulering är inte en borttagning");
   assert.equal(getImpactLabel(omfo.level, omfo.summary.contentRemoved), "Mindre text- eller innehållsjustering");
 
-  for (const entry of entries.values()) {
-    assert.equal(entry.summary.subjectCentralChanged, false);
+  // Ändringssidan: allt utom rena metadata räknas som att det kan påverka undervisningen, och säger vad som ändrats.
+  for (const [code, entry] of entries) {
+    assert.equal(isPedagogical(entry), code !== "SKOL", code);
+    assert.equal(pedagogicalSummary(entry).length > 0, code !== "SKOL", code);
   }
 });
 
@@ -142,6 +149,34 @@ test("ett ämne större än 1 MiB jämförs mot HEAD i stället för att räknas
   assert.equal(stor.level, "low");
   assert.deepEqual(stor.summary.addedCourses, []);
   assert.deepEqual(stor.summary.metadataChanged, ["modifiedDate"]);
+});
+
+test("nivåsidan visar ändringar av nivån, syftet och ämnets betygskriterier", () => {
+  const none = { addedCourses: [], removedCourses: [], purposeChanged: false, knowledgeChanged: false, courseCentralChangedCodes: [], courseMetaChangedCodes: [], metadataChanged: [] };
+  const affected = (summary: Partial<SubjectChangeEntry["summary"]>) =>
+    isLevelAffected({ code: "TEST", filePath: "", level: "high", summary: { ...none, ...summary } as SubjectChangeEntry["summary"] }, "TEST1000X");
+  assert.equal(affected({ courseCentralChangedCodes: ["TEST1000X"] }), true);
+  assert.equal(affected({ courseCentralChangedCodes: ["TEST2000X"] }), false);
+  assert.equal(affected({ purposeChanged: true }), true);
+  assert.equal(affected({ knowledgeChanged: true }), true);
+  assert.equal(affected({ nameChanged: true }), true);
+});
+
+test("subject-diff skiljer ändrade kunskapskrav från metadata", () => {
+  const krav = variant("KRAV", (doc) => {
+    doc.courses[1].knowledgeRequirements[0].text = "<p>Ny lydelse.</p>";
+  });
+  const diff = runScript([krav], ["subject", "--version", "gy11", "--code", "KRAV"], "subject-diff-gy11-KRAV.md");
+  assert.match(diff, /course knowledgeRequirements changed \(1\): KRAV02/);
+  assert.match(diff, /course metadata changed \(0\)/);
+});
+
+test("subject-diff visar en ändrad ämnesbeskrivning", () => {
+  const besk = variant("BESK", (doc) => {
+    doc.description = "<p>Ny beskrivning.</p>";
+  });
+  const diff = runScript([besk], ["subject", "--version", "gy11", "--code", "BESK"], "subject-diff-gy11-BESK.md");
+  assert.match(diff, /description changes: 1\n[^]*after: .*Ny beskrivning/);
 });
 
 test("ett git-fel avbryter analysen i stället för att ge en tom rapport", () => {

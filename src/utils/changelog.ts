@@ -15,9 +15,7 @@ export type SubjectChangeEntry = {
     addedCourses: string[];
     removedCourses: string[];
     purposeChanged: boolean;
-    subjectCentralChanged: boolean;
     knowledgeChanged: boolean;
-    gradeCriteriaChanged?: boolean;
     courseCentralChangedCodes: string[];
     courseMetaChangedCodes: string[];
     metadataChanged: string[];
@@ -29,7 +27,6 @@ export type SubjectChangeEntry = {
   };
   details?: {
     purpose: string[];
-    centralContent: string[];
     gradeCriteria: string[];
     courses: string[];
   };
@@ -62,8 +59,6 @@ type FetchReport = {
       fetchedCount?: number;
       removedCount?: number;
       unchangedCount?: number;
-      addedSample?: string[];
-      changedSample?: string[];
     }
   >;
   hadChanges?: boolean;
@@ -241,9 +236,6 @@ export function summarizeSubjectChange(entry: SubjectChangeEntry): string[] {
   if (entry.summary.descriptionChanged) {
     bullets.push("Ämnets beskrivning har reviderats.");
   }
-  if (entry.summary.subjectCentralChanged) {
-    bullets.push("Centralt innehåll på ämnesnivå har ändrats.");
-  }
   if (entry.summary.courseCentralChangedCodes.length > 0) {
     bullets.push(`Centralt innehåll ändrat i nivåer: ${entry.summary.courseCentralChangedCodes.join(", ")}`);
   }
@@ -254,4 +246,35 @@ export function summarizeSubjectChange(entry: SubjectChangeEntry): string[] {
     bullets.push("Ändringar gäller främst metadata (datum, version eller tekniska fält).");
   }
   return bullets.slice(0, 4);
+}
+
+/** True om ändringen kan påverka undervisningen. Övriga ändringar är tekniska eller administrativa. */
+export function isPedagogical(entry: SubjectChangeEntry): boolean {
+  return entry.level !== "low";
+}
+
+/** Raderna om ett GY25-ämne på /andringar/innehall/. */
+export function pedagogicalSummary({ summary }: SubjectChangeEntry): string[] {
+  const lines: string[] = [];
+  if (summary.addedCourses.length > 0) lines.push(`Nya nivåer: ${summary.addedCourses.join(", ")}`);
+  if (summary.removedCourses.length > 0) lines.push(`Borttagna nivåer: ${summary.removedCourses.join(", ")}`);
+  if (summary.knowledgeChanged) lines.push("Betygskriterier har ändrats.");
+  if (summary.nameChanged) lines.push("Ämnets namn har ändrats.");
+  if (summary.purposeChanged) lines.push("Ämnets syfte har justerats.");
+  if (summary.descriptionChanged) lines.push("Ämnets beskrivning har justerats.");
+  if (summary.courseCentralChangedCodes.length > 0) {
+    lines.push(`Centralt innehåll ändrat i nivåer: ${summary.courseCentralChangedCodes.join(", ")}`);
+  }
+  return lines;
+}
+
+/** True om nivån ändrades, eller ämnets namn, syfte eller betygskriterier. */
+export function isLevelAffected({ summary }: SubjectChangeEntry, courseCode: string): boolean {
+  return (
+    summary.nameChanged === true ||
+    summary.purposeChanged ||
+    summary.knowledgeChanged ||
+    summary.courseCentralChangedCodes.includes(courseCode) ||
+    summary.courseMetaChangedCodes.includes(courseCode)
+  );
 }

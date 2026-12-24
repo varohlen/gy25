@@ -212,6 +212,12 @@ function courseCentralText(course: any): unknown {
   return course?.centralContent?.text ?? course?.centralContent ?? "";
 }
 
+// The fields of a course other than its central content and knowledge requirements.
+function courseMeta(course: any): Record<string, unknown> {
+  const { centralContent: _central, knowledgeRequirements: _knowledge, ...meta } = course;
+  return meta;
+}
+
 function stableJson(value: unknown): string {
   return JSON.stringify(value ?? null);
 }
@@ -287,16 +293,13 @@ function compareSubject(filePath: string): SubjectEntry {
         addedCourses: !oldDoc && newDoc ? (newDoc.courses ?? []).map((course: any) => course.code) : [],
         removedCourses: oldDoc && !newDoc ? (oldDoc.courses ?? []).map((course: any) => course.code) : [],
         purposeChanged: false,
-        subjectCentralChanged: false,
         knowledgeChanged: false,
-        gradeCriteriaChanged: false,
         courseCentralChangedCodes: [],
         courseMetaChangedCodes: [],
         metadataChanged: ["file_level_change_or_parse_error"],
       },
       details: {
         purpose: [!oldDoc && newDoc ? "Ämnet har lagts till." : oldDoc && !newDoc ? "Ämnet har tagits bort." : "Ämnet kunde inte jämföras mot tidigare version."],
-        centralContent: [],
         gradeCriteria: [],
         courses: [],
       },
@@ -345,9 +348,7 @@ function compareSubject(filePath: string): SubjectEntry {
       gradeCriteriaHighlights.push(...buildGradeCriteriaHighlights(oldCourse, newCourse, `${label}: `));
     }
 
-    const { centralContent: _oldCentral, knowledgeRequirements: _oldKnowledge, ...oldMeta } = oldCourse;
-    const { centralContent: _newCentral, knowledgeRequirements: _newKnowledge, ...newMeta } = newCourse;
-    if (stableJson(oldMeta) !== stableJson(newMeta)) {
+    if (stableJson(courseMeta(oldCourse)) !== stableJson(courseMeta(newCourse))) {
       courseMetaChangedCodes.push(courseCode);
     }
   }
@@ -358,8 +359,6 @@ function compareSubject(filePath: string): SubjectEntry {
   }
 
   const knowledgeChanged = subjectKnowledgeChanged || courseKnowledgeChangedCodes.length > 0;
-  // Kept as alias for compatibility with UI/report fields that still read gradeCriteriaChanged.
-  const gradeCriteriaChanged = knowledgeChanged;
 
   const purposeHighlights = textHighlights(oldDoc.purpose ?? "", newDoc.purpose ?? "", 3);
   if (descriptionChanged) {
@@ -412,10 +411,7 @@ function compareSubject(filePath: string): SubjectEntry {
       addedCourses,
       removedCourses,
       purposeChanged,
-      // Subject-level central content does not exist in either curriculum; kept for the report schema.
-      subjectCentralChanged: false,
       knowledgeChanged,
-      gradeCriteriaChanged,
       courseCentralChangedCodes,
       courseMetaChangedCodes,
       metadataChanged,
@@ -426,7 +422,6 @@ function compareSubject(filePath: string): SubjectEntry {
     },
     details: {
       purpose: purposeHighlights,
-      centralContent: [],
       gradeCriteria: gradeCriteriaHighlights.slice(0, 8),
       courses: courseHighlights.slice(0, 6),
     },
@@ -548,34 +543,14 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
     lines.push("");
 
     lines.push("## Subject Text");
-    const purposeDiff = collectDiff(oldDoc.purpose ?? null, newDoc.purpose ?? null, "purpose");
-    const centralDiff = collectDiff(
-      oldDoc.centralContent ?? [],
-      newDoc.centralContent ?? [],
-      "centralContent",
-    );
-    const knowledgeDiff = collectDiff(
-      oldDoc.knowledgeRequirements ?? [],
-      newDoc.knowledgeRequirements ?? [],
-      "knowledgeRequirements",
-    );
-    lines.push(`- purpose changes: ${purposeDiff.length}`);
-    for (const item of purposeDiff.slice(0, 8)) {
-      lines.push(`- ${item.path}`);
-      lines.push(`  before: ${view(item.before)}`);
-      lines.push(`  after: ${view(item.after)}`);
-    }
-    lines.push(`- centralContent changes: ${centralDiff.length}`);
-    for (const item of centralDiff.slice(0, 8)) {
-      lines.push(`- ${item.path}`);
-      lines.push(`  before: ${view(item.before)}`);
-      lines.push(`  after: ${view(item.after)}`);
-    }
-    lines.push(`- knowledgeRequirements changes: ${knowledgeDiff.length}`);
-    for (const item of knowledgeDiff.slice(0, 8)) {
-      lines.push(`- ${item.path}`);
-      lines.push(`  before: ${view(item.before)}`);
-      lines.push(`  after: ${view(item.after)}`);
+    for (const field of ["description", "purpose", "knowledgeRequirements"]) {
+      const diff = collectDiff(oldDoc[field] ?? null, newDoc[field] ?? null, field);
+      lines.push(`- ${field} changes: ${diff.length}`);
+      for (const item of diff.slice(0, 8)) {
+        lines.push(`- ${item.path}`);
+        lines.push(`  before: ${view(item.before)}`);
+        lines.push(`  after: ${view(item.after)}`);
+      }
     }
     lines.push("");
 
@@ -589,6 +564,7 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
     lines.push(`- removed course codes (${removed.length}): ${removed.join(", ") || "-"}`);
 
     const centralChangedCodes: string[] = [];
+    const knowledgeChangedCodes: string[] = [];
     const metaChangedCodes: string[] = [];
     const perCourseDetails: string[] = [];
     for (const [courseCode, newCourse] of newByCode) {
@@ -599,11 +575,11 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
         centralChangedCodes.push(courseCode);
       }
 
-      const oldCopy = { ...oldCourse };
-      const newCopy = { ...newCourse };
-      delete oldCopy.centralContent;
-      delete newCopy.centralContent;
-      if (stableJson(oldCopy) !== stableJson(newCopy)) {
+      if (stableJson(oldCourse.knowledgeRequirements) !== stableJson(newCourse.knowledgeRequirements)) {
+        knowledgeChangedCodes.push(courseCode);
+      }
+
+      if (stableJson(courseMeta(oldCourse)) !== stableJson(courseMeta(newCourse))) {
         metaChangedCodes.push(courseCode);
       }
 
@@ -619,6 +595,9 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
     }
     lines.push(
       `- course centralContent changed (${centralChangedCodes.length}): ${centralChangedCodes.join(", ") || "-"}`,
+    );
+    lines.push(
+      `- course knowledgeRequirements changed (${knowledgeChangedCodes.length}): ${knowledgeChangedCodes.join(", ") || "-"}`,
     );
     lines.push(
       `- course metadata changed (${metaChangedCodes.length}): ${metaChangedCodes.join(", ") || "-"}`,
