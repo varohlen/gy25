@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": "^22.22.2 || >=24.15.0"
+    "node": "^22.23.4 || >=24.15.0"
   },
   "scripts": {
     "dev": "astro dev",
@@ -13,7 +13,7 @@
     "astro": "astro",
     "check": "astro check",
     "test": "node --import tsx --test scripts/tests/*.test.ts",
-    "worker": "wrangler dev",
+    "worker": "wrangler dev --host localhost",
     "compare-sites": "tsx scripts/compare-sites.ts",
     "fetch-data": "tsx scripts/fetch-skolverket-data.ts",
     "check-updates": "tsx scripts/check-skolverket-updates.ts",
@@ -22,23 +22,23 @@
     "subject-list": "tsx scripts/analyze-curriculum-changes.ts list"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^12.6.12",
-    "@astrojs/sitemap": "^3.7.0",
-    "@astrojs/tailwind": "^5.1.5",
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/lexend": "^5.3.0",
     "@tailwindcss/typography": "^0.5.20",
-    "astro": "^5.17.3",
+    "astro": "^7.5.3",
     "axios": "^1.13.5",
     "tailwindcss": "^3.4.19"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
+    "@astrojs/check": "^0.9.12",
     "@types/node": "^24.19.2",
+    "autoprefixer": "^10.7.1",
     "sharp": "^0.34.5",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@12.16.1+sha512.091d1dee7927575661b25dab3c2ae31cafc1c54d6b71ed6a6600cf0c1cb10434a447eae14015f1b23e2e6bedeed79df94a932e2164d2832280dce3fb32f656d1"
 }

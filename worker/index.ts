@@ -1,12 +1,12 @@
 /**
- * Workern för gy25.se. Ingången kopplar ihop Astros byggda server med hanteringen i hantera.ts.
- * `dist/` måste vara byggd (`pnpm build`) innan wrangler körs.
+ * Workern för gy25.se. Ingången kopplar ihop Astros server med hanteringen i hantera.ts.
+ * `pnpm build` bygger in filen i dist/server/, och det är den byggda versionen wrangler kör.
  */
-import astro from '../dist/_worker.js/index.js';
+import { handle } from '@astrojs/cloudflare/handler';
 import { hantera, type Env } from './hantera.ts';
 
 export default {
   fetch(request: Request, env: Env, ctx: unknown): Promise<Response> {
-    return hantera(request, env, () => astro.fetch(request, env, ctx));
+    return hantera(request, env, () => handle(request, env, ctx));
   },
 };

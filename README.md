@@ -18,14 +18,14 @@ README riktar sig främst till dig som vill köra projektet lokalt, förstå dat
 
 ## Teknik
 
-- Astro 5
+- Astro 7
 - Tailwind CSS 3
 - Cloudflare-adapter (statiskt bygge, `/compare/*` renderas på servern) och en Worker i `worker/`
 - Sitemap via `@astrojs/sitemap`
 
 ## Krav
 
-- Node.js `^22.22.2 || >=24.15.0` (rekommenderat: Node 24 enligt `.node-version`). Kravet kommer från pnpm 12.
+- Node.js `^22.23.4 || >=24.15.0` (rekommenderat: Node 24 enligt `.node-version`). Kravet kommer från Astro 7 och pnpm 12.
 - pnpm (version enligt `packageManager` i package.json, aktiveras med `corepack enable`)
 
 ## Projektstruktur (viktigast)
