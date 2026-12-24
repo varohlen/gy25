@@ -3,12 +3,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const tsx = path.join(root, "node_modules/tsx/dist/loader.mjs");
-const axiosUrl = pathToFileURL(path.join(root, "node_modules/axios/index.js")).href;
 
 type ListResponse = unknown;
 type MockApi = { gy11: ListResponse; gy25: ListResponse; subjects: Record<string, unknown> };
@@ -46,11 +45,10 @@ function setup(local: { gy11: string[]; gy25: string[] }) {
   writeJson("src/content/metadata/api-metadata.json", previousMetadata);
   const mockPath = path.join(cwd, "mock-api.mjs");
   writeFileSync(mockPath, `
-    import axios from ${JSON.stringify(axiosUrl)};
     import {readFileSync} from 'node:fs';
     const api=JSON.parse(readFileSync('mock-api.json','utf8'));
-    axios.defaults.adapter=async config=>{
-      const url=new URL(config.url);
+    globalThis.fetch=async input=>{
+      const url=new URL(input);
       let data;
       if(url.pathname==='/syllabus/v1/subjects') {
         data=url.searchParams.get('typeOfSyllabus')==='GRADE_SUBJECT_SYLLABUS'?api.gy25:api.gy11;
@@ -59,8 +57,8 @@ function setup(local: { gy11: string[]; gy25: string[] }) {
         if(!found) throw new Error('Unexpected mock request: '+url);
         data={subject:found};
       }
-      const html=typeof data==='string';
-      return {data,status:200,statusText:'OK',headers:{'content-type':html?'text/html':'application/json'},config};
+      if(typeof data==='string') return new Response(data,{headers:{'content-type':'text/html'}});
+      return Response.json(data);
     };
   `);
 

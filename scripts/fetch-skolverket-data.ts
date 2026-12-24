@@ -16,7 +16,6 @@
  * försvinner eller krymper kraftigt i ett ämne, se lib/content-loss.ts.
  * Vid fel sparas inga ämnen, och rapporten som sajten läser "Senast hämtad" från ändras inte.
  */
-import axios from 'axios';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -24,10 +23,20 @@ import { parseArgs } from 'util';
 import type { FetchHistoryEntry, VersionKey } from '../src/utils/changelog';
 import { archivePreviousChangeImpactReport } from './lib/change-report-history';
 import { findContentLosses } from './lib/content-loss';
+import {
+  CONTENT_DIR,
+  GY25_DATE_OVERRIDE,
+  diffSubjects,
+  fetchSubject,
+  fetchSubjectList,
+  isNonEmptyString,
+  loadLocalSubjects,
+  sleep,
+  type SubjectList,
+} from './lib/skolverket-api';
 import { sanitizeHtml } from '../src/utils/sanitize-html';
 
 const ROOT_DIR = process.cwd();
-const CONTENT_DIR = path.join(ROOT_DIR, 'src', 'content');
 const METADATA_DIR = path.join(CONTENT_DIR, 'metadata');
 const REPORTS_DIR = path.join(ROOT_DIR, 'scripts', 'state');
 const FETCH_STATE_PATH = path.join(REPORTS_DIR, 'fetch-state.json');
@@ -35,10 +44,7 @@ const FETCH_REPORT_PATH = path.join(REPORTS_DIR, 'fetch-report-latest.json');
 const CHANGELOG_HISTORY_PATH = path.join(REPORTS_DIR, 'content-changelog-history.json');
 const API_METADATA_PATH = path.join(METADATA_DIR, 'api-metadata.json');
 
-const GY25_DATE_OVERRIDE = process.env.SKOLVERKET_GY25_DATE?.trim();
 const REQUEST_DELAY_MS = 60;
-const FETCH_MAX_ATTEMPTS = 4;
-const FETCH_BASE_DELAY_MS = 500;
 // `pnpm fetch-data -- --flagga` skickar med `--`, som annars skulle göra flaggorna till vanliga ord.
 const { values: ARGS } = parseArgs({
   args: process.argv.slice(2).filter(arg => arg !== '--'),
@@ -56,45 +62,10 @@ const SKIP = toCodes(ARGS.skip);
 const REMOVAL_LIMIT_MIN = 5;
 const REMOVAL_LIMIT_SHARE = 0.02;
 
-const API_BASE = 'https://api.skolverket.se/syllabus/v1';
-
-const ENDPOINTS: Record<VersionKey, { subjectsList: string; subject: (code: string) => string }> = {
-  gy11: {
-    subjectsList: `${API_BASE}/subjects?schooltype=GY&timespan=LATEST&typeOfSyllabus=SUBJECT_SYLLABUS`,
-    subject: (code: string) => `${API_BASE}/subjects/${code}`,
-  },
-  gy25: {
-    subjectsList: GY25_DATE_OVERRIDE
-      ? `${API_BASE}/subjects?schooltype=GY&date=${encodeURIComponent(GY25_DATE_OVERRIDE)}&typeOfSyllabus=GRADE_SUBJECT_SYLLABUS`
-      : `${API_BASE}/subjects?schooltype=GY&timespan=LATEST&typeOfSyllabus=GRADE_SUBJECT_SYLLABUS`,
-    subject: (code: string) => {
-      const base = `${API_BASE}/subjects/${code}`;
-      return GY25_DATE_OVERRIDE ? `${base}?date=${encodeURIComponent(GY25_DATE_OVERRIDE)}` : base;
-    },
-  },
-};
-
 interface APIMetadata {
   apiVersion: string;
   apiReleased: string;
   apiStatus: string;
-}
-
-interface SubjectSummary {
-  code: string;
-  name?: string;
-  modifiedDate?: string;
-}
-
-interface SubjectsListResponse extends APIMetadata {
-  subjects: SubjectSummary[];
-  totalElements?: number;
-}
-
-interface LocalSubjectEntry {
-  code: string;
-  modifiedDate: string;
-  filePath: string;
 }
 
 interface VersionState {
@@ -159,97 +130,6 @@ async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
   await fs.rename(tmpPath, filePath);
 }
 
-function jitter(ms: number): number {
-  return Math.floor(Math.random() * Math.max(1, ms * 0.2));
-}
-
-function isRetryableError(error: unknown): boolean {
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status;
-    if (!status) return true;
-    if (status >= 500) return true;
-    if (status === 408 || status === 429) return true;
-    return false;
-  }
-  return false;
-}
-
-async function fetchData<T>(url: string): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt += 1) {
-    try {
-      const response = await axios.get<T>(url, {
-        headers: {
-          Accept: 'application/json',
-        },
-        timeout: 25000,
-      });
-      // Axios returnerar t.ex. en HTML-sida som sträng i stället för att kasta fel.
-      if (!response.data || typeof response.data !== 'object') {
-        const contentType = String(response.headers?.['content-type'] ?? 'okänd');
-        throw new Error(`Unexpected non-JSON response from ${url} (content-type: ${contentType})`);
-      }
-      return response.data;
-    } catch (error) {
-      lastError = error;
-      const retryable = isRetryableError(error);
-      if (!retryable || attempt >= FETCH_MAX_ATTEMPTS) {
-        break;
-      }
-
-      const waitMs = FETCH_BASE_DELAY_MS * 2 ** (attempt - 1) + jitter(FETCH_BASE_DELAY_MS);
-      console.warn(`Request failed (attempt ${attempt}/${FETCH_MAX_ATTEMPTS}) for ${url}. Retrying in ${waitMs}ms...`);
-      await sleep(waitMs);
-    }
-  }
-
-  throw lastError;
-}
-
-async function sleep(ms: number): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function loadLocalSubjects(version: VersionKey): Promise<Map<string, LocalSubjectEntry>> {
-  const dir = path.join(CONTENT_DIR, `${version}-subjects`);
-  const result = new Map<string, LocalSubjectEntry>();
-
-  try {
-    const files = await fs.readdir(dir);
-    for (const file of files) {
-      if (!file.endsWith('.json')) {
-        continue;
-      }
-
-      const filePath = path.join(dir, file);
-      try {
-        const raw = await fs.readFile(filePath, 'utf8');
-        const parsed = JSON.parse(raw) as { code?: string; modifiedDate?: string };
-        if (!parsed.code) {
-          continue;
-        }
-
-        result.set(parsed.code, {
-          code: parsed.code,
-          modifiedDate: parsed.modifiedDate ?? '',
-          filePath,
-        });
-      } catch (error) {
-        console.warn(`Skipping unreadable local file ${filePath}:`, error);
-      }
-    }
-  } catch (error) {
-    const err = error as NodeJS.ErrnoException;
-    if (err.code === 'ENOENT') {
-      return result;
-    }
-    throw new Error(`Failed to read local subjects for ${version} in ${dir}: ${err.message}`);
-  }
-
-  return result;
-}
-
 function sanitizeSubjectHtml(subject: Record<string, unknown>): Record<string, unknown> {
   const copy = JSON.parse(JSON.stringify(subject)) as Record<string, unknown>;
 
@@ -311,17 +191,6 @@ async function removeSubjectFile(filePath: string): Promise<void> {
   await fs.unlink(filePath);
 }
 
-async function fetchSubjectDetails(code: string, version: VersionKey): Promise<Record<string, unknown>> {
-  const url = ENDPOINTS[version].subject(code);
-  const response = await fetchData<{ subject?: Record<string, unknown> }>(url);
-
-  if (!response.subject) {
-    throw new Error(`No subject field in response for ${version}/${code}`);
-  }
-
-  return response.subject;
-}
-
 function createVersionReport(version: VersionKey): VersionReport {
   return {
     version,
@@ -335,37 +204,6 @@ function createVersionReport(version: VersionKey): VersionReport {
     removedSample: [],
     changedSample: [],
   };
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-// Ett tomt, ofullständigt eller felaktigt svar får aldrig tolkas som att alla ämnen har tagits bort.
-function validateSubjectsListResponse(data: unknown, version: VersionKey): SubjectsListResponse {
-  const label = version.toUpperCase();
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new Error(`${label}: subject list response is not a JSON object`);
-  }
-  const response = data as Partial<SubjectsListResponse>;
-  if (!isNonEmptyString(response.apiVersion)) {
-    throw new Error(`${label}: subject list response is missing apiVersion`);
-  }
-  if (!Array.isArray(response.subjects)) {
-    throw new Error(`${label}: subject list response is missing the subjects array`);
-  }
-  if (response.subjects.length === 0) {
-    throw new Error(`${label}: subject list response contains no subjects`);
-  }
-  if (response.subjects.some(subject => !subject || !isNonEmptyString(subject.code))) {
-    throw new Error(`${label}: subject list response contains a subject without code`);
-  }
-  if (response.totalElements !== undefined && response.totalElements !== response.subjects.length) {
-    throw new Error(
-      `${label}: subject list response has totalElements=${String(response.totalElements)} but ${response.subjects.length} subjects`,
-    );
-  }
-  return response as SubjectsListResponse;
 }
 
 function extractAPIMetadata(response: Partial<APIMetadata>): APIMetadata {
@@ -387,7 +225,7 @@ function getRemovalLimit(localCount: number): number {
 async function processVersion(
   version: VersionKey,
   now: string,
-  listResponseOverride?: SubjectsListResponse,
+  knownList?: SubjectList,
 ): Promise<{
   report: VersionReport;
   state: VersionState;
@@ -401,40 +239,19 @@ async function processVersion(
 }> {
   const report = createVersionReport(version);
 
-  const listResponse = validateSubjectsListResponse(
-    listResponseOverride ?? await fetchData<unknown>(ENDPOINTS[version].subjectsList),
-    version,
-  );
-  const liveSubjects = listResponse.subjects;
+  const { subjects: liveSubjects } = knownList ?? (await fetchSubjectList(version));
 
   report.subjectCount = liveSubjects.length;
 
   const localSubjects = await loadLocalSubjects(version);
-  const liveCodes = new Set(liveSubjects.map(subject => subject.code));
-
-  const toFetch: SubjectSummary[] = [];
-  const changedCodes: string[] = [];
-  const addedCodes: string[] = [];
-
-  for (const subject of liveSubjects) {
-    if (SKIP.has(subject.code)) continue;
-    const local = localSubjects.get(subject.code);
-    if (!local) {
-      toFetch.push(subject);
-      addedCodes.push(subject.code);
-      continue;
-    }
-
-    const liveModifiedDate = subject.modifiedDate ?? '';
-    if (liveModifiedDate !== local.modifiedDate) {
-      toFetch.push(subject);
-      changedCodes.push(subject.code);
-    }
-  }
-
-  const toRemove = [...localSubjects.entries()]
-    .filter(([code]) => !liveCodes.has(code) && !SKIP.has(code))
-    .map(([, local]) => local);
+  const diff = diffSubjects(liveSubjects, localSubjects);
+  const notSkipped = (subject: { code: string }) => !SKIP.has(subject.code);
+  const added = diff.added.filter(notSkipped);
+  const changed = diff.changed.filter(notSkipped);
+  const toRemove = diff.removed.filter(notSkipped);
+  const toFetch = [...added, ...changed];
+  const addedCodes = added.map(subject => subject.code);
+  const changedCodes = changed.map(subject => subject.code);
 
   const removalLimit = getRemovalLimit(localSubjects.size);
   if (toRemove.length > removalLimit && !ALLOW_REMOVALS) {
@@ -459,7 +276,7 @@ async function processVersion(
 
   for (let index = 0; index < toFetch.length; index += 1) {
     const subject = toFetch[index];
-    const detail = sanitizeSubjectHtml(await fetchSubjectDetails(subject.code, version));
+    const detail = sanitizeSubjectHtml(await fetchSubject(version, subject.code));
     const local = localSubjects.get(subject.code);
     if (!ALLOW_CONTENT_LOSS.has(subject.code)) {
       const before = local ? JSON.parse(await fs.readFile(local.filePath, 'utf8')) : null;
@@ -499,7 +316,7 @@ async function processVersion(
     report,
     state,
     hadChanges,
-    skippedCodes: [...SKIP].filter(code => liveCodes.has(code) || localSubjects.has(code)),
+    skippedCodes: [...SKIP].filter(code => localSubjects.has(code) || liveSubjects.some(subject => subject.code === code)),
     changedCodes: [...changedCodes].sort(),
     addedCodes: [...addedCodes].sort(),
     removedCodes: toRemove.map(entry => entry.code).sort(),
@@ -633,7 +450,7 @@ async function main() {
   try {
     archivePreviousChangeImpactReport();
     console.log('Fetching API metadata...');
-    const gy11List = validateSubjectsListResponse(await fetchData<unknown>(ENDPOINTS.gy11.subjectsList), 'gy11');
+    const gy11List = await fetchSubjectList('gy11');
     const currentMetadata = extractAPIMetadata(gy11List);
 
     const previousMetadata = await loadLastAPIMetadata();

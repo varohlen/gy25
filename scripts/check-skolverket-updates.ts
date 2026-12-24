@@ -11,23 +11,8 @@
  * Flaggor:
  *   --json   skriv resultatet som JSON i stället för text
  */
-import * as fs from 'fs/promises';
-import * as path from 'path';
-
-type VersionKey = 'gy11' | 'gy25';
-
-interface SubjectSummary {
-  code: string;
-  name?: string;
-  modifiedDate?: string;
-}
-
-interface SubjectsListResponse {
-  apiVersion?: string;
-  apiReleased?: string;
-  subjects?: SubjectSummary[];
-  totalElements?: number;
-}
+import type { VersionKey } from '../src/utils/changelog';
+import { diffSubjects, fetchSubjectList, loadLocalSubjects } from './lib/skolverket-api';
 
 interface VersionCheck {
   version: VersionKey;
@@ -38,103 +23,29 @@ interface VersionCheck {
   removed: Array<{ code: string }>;
 }
 
-const ROOT_DIR = process.cwd();
-const CONTENT_DIR = path.join(ROOT_DIR, 'src', 'content');
-const API_BASE = 'https://api.skolverket.se/syllabus/v1';
-const GY25_DATE_OVERRIDE = process.env.SKOLVERKET_GY25_DATE?.trim();
-const TIMEOUT_MS = 25_000;
-const MAX_ATTEMPTS = 3;
-
-const LIST_URLS: Record<VersionKey, string> = {
-  gy11: `${API_BASE}/subjects?schooltype=GY&timespan=LATEST&typeOfSyllabus=SUBJECT_SYLLABUS`,
-  gy25: GY25_DATE_OVERRIDE
-    ? `${API_BASE}/subjects?schooltype=GY&date=${encodeURIComponent(GY25_DATE_OVERRIDE)}&typeOfSyllabus=GRADE_SUBJECT_SYLLABUS`
-    : `${API_BASE}/subjects?schooltype=GY&timespan=LATEST&typeOfSyllabus=GRADE_SUBJECT_SYLLABUS`,
-};
-
-async function fetchList(url: string): Promise<SubjectsListResponse> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    try {
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} från ${url}`);
-      }
-      const contentType = response.headers.get('content-type') ?? '';
-      if (!contentType.includes('json')) {
-        throw new Error(`Oväntad content-type "${contentType}" från ${url}`);
-      }
-      return (await response.json()) as SubjectsListResponse;
-    } catch (error) {
-      lastError = error;
-      if (attempt < MAX_ATTEMPTS) {
-        await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-      }
-    }
-  }
-  throw lastError;
-}
-
-async function loadLocalModifiedDates(version: VersionKey): Promise<Map<string, string>> {
-  const dir = path.join(CONTENT_DIR, `${version}-subjects`);
-  const result = new Map<string, string>();
-  const files = await fs.readdir(dir);
-  for (const file of files) {
-    if (!file.endsWith('.json')) continue;
-    const parsed = JSON.parse(await fs.readFile(path.join(dir, file), 'utf8')) as {
-      code?: string;
-      modifiedDate?: string;
-    };
-    if (parsed.code) {
-      result.set(parsed.code, parsed.modifiedDate ?? '');
-    }
-  }
-  return result;
-}
-
 async function checkVersion(version: VersionKey): Promise<VersionCheck> {
-  const list = await fetchList(LIST_URLS[version]);
-  if (!Array.isArray(list.subjects) || list.subjects.length === 0) {
-    // En tom lista betyder nästan alltid ett API-problem, inte att alla ämnen
-    // har tagits bort. Rapportera som fel så att ingen synk körs på den.
-    throw new Error(`${version.toUpperCase()}: API:t returnerade ingen ämneslista.`);
+  const { subjects } = await fetchSubjectList(version);
+  const local = await loadLocalSubjects(version);
+  if (local.size === 0) {
+    throw new Error(`${version.toUpperCase()}: hittade inga lokala ämnen. Kör kommandot från repots rot.`);
   }
-
-  const local = await loadLocalModifiedDates(version);
-  const liveCodes = new Set(list.subjects.map(subject => subject.code));
-
-  const added: VersionCheck['added'] = [];
-  const changed: VersionCheck['changed'] = [];
-  for (const subject of list.subjects) {
-    const localModified = local.get(subject.code);
-    if (localModified === undefined) {
-      added.push({ code: subject.code, name: subject.name });
-    } else if ((subject.modifiedDate ?? '') !== localModified) {
-      changed.push({
-        code: subject.code,
-        name: subject.name,
-        localModifiedDate: localModified,
-        liveModifiedDate: subject.modifiedDate ?? '',
-      });
-    }
-  }
-
-  const removed = [...local.keys()]
-    .filter(code => !liveCodes.has(code))
-    .sort()
-    .map(code => ({ code }));
+  const diff = diffSubjects(subjects, local);
 
   const byCode = (a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code);
   return {
     version,
-    liveCount: list.subjects.length,
+    liveCount: subjects.length,
     localCount: local.size,
-    added: added.sort(byCode),
-    changed: changed.sort(byCode),
-    removed,
+    added: diff.added.map(({ code, name }) => ({ code, name })).sort(byCode),
+    changed: diff.changed
+      .map(({ code, name, modifiedDate }) => ({
+        code,
+        name,
+        localModifiedDate: local.get(code)?.modifiedDate ?? '',
+        liveModifiedDate: modifiedDate ?? '',
+      }))
+      .sort(byCode),
+    removed: diff.removed.map(({ code }) => ({ code })).sort(byCode),
   };
 }
 
