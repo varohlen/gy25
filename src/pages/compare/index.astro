@@ -7,8 +7,8 @@ const gy11Subjects = await getCollection('gy11-subjects');
 const gy25Subjects = await getCollection('gy25-subjects');
 
 // Sort subjects by name
-gy11Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name));
-gy25Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name));
+gy11Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE') || a.data.code.localeCompare(b.data.code));
+gy25Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE') || a.data.code.localeCompare(b.data.code));
 ---
 
 <CompareLayout

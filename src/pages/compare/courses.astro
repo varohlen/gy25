@@ -24,9 +24,9 @@ const gy25Courses = gy25Subjects.flatMap(subject =>
   })) || []
 );
 
-// Sort courses by name
-gy11Courses.sort((a, b) => a.name.localeCompare(b.name));
-gy25Courses.sort((a, b) => a.name.localeCompare(b.name));
+// Sort courses by name, then by code so that same-named levels (STAD and STAS) keep a fixed order
+gy11Courses.sort((a, b) => a.name.localeCompare(b.name, 'sv-SE') || a.code.localeCompare(b.code));
+gy25Courses.sort((a, b) => a.name.localeCompare(b.name, 'sv-SE') || a.code.localeCompare(b.code));
 ---
 
 <CompareLayout

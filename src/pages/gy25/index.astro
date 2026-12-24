@@ -9,7 +9,7 @@ import { pluralize } from '../../utils/plural';
 const subjects = await getCollection('gy25-subjects');
 
 // Sort subjects by name, then by start date so same-named subjects are in order
-subjects.sort((a, b) => a.data.name.localeCompare(b.data.name) || a.data.startDate.localeCompare(b.data.startDate));
+subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE') || a.data.startDate.localeCompare(b.data.startDate));
 
 // Names used by more than one subject (e.g. STAD and STAS "Städservice")
 const nameCounts = new Map<string, number>();
