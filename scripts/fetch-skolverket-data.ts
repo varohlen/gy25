@@ -88,12 +88,9 @@ interface VersionReport {
   fetchedCount: number;
   removedCount: number;
   unchangedCount: number;
-  addedSample: string[];
-  removedSample: string[];
-  changedSample: string[];
-  addedCodes?: string[];
-  removedCodes?: string[];
-  changedCodes?: string[];
+  addedCodes: string[];
+  removedCodes: string[];
+  changedCodes: string[];
 }
 
 interface FetchReport {
@@ -200,9 +197,9 @@ function createVersionReport(version: VersionKey): VersionReport {
     fetchedCount: 0,
     removedCount: 0,
     unchangedCount: 0,
-    addedSample: [],
-    removedSample: [],
-    changedSample: [],
+    addedCodes: [],
+    removedCodes: [],
+    changedCodes: [],
   };
 }
 
@@ -228,12 +225,8 @@ async function processVersion(
   knownList?: SubjectList,
 ): Promise<{
   report: VersionReport;
-  state: VersionState;
   hadChanges: boolean;
   skippedCodes: string[];
-  changedCodes: string[];
-  addedCodes: string[];
-  removedCodes: string[];
   // Writes and removes the files. Called only after every version has been fetched successfully.
   apply: () => Promise<void>;
 }> {
@@ -250,8 +243,6 @@ async function processVersion(
   const changed = diff.changed.filter(notSkipped);
   const toRemove = diff.removed.filter(notSkipped);
   const toFetch = [...added, ...changed];
-  const addedCodes = added.map(subject => subject.code);
-  const changedCodes = changed.map(subject => subject.code);
 
   const removalLimit = getRemovalLimit(localSubjects.size);
   if (toRemove.length > removalLimit && !ALLOW_REMOVALS) {
@@ -264,11 +255,8 @@ async function processVersion(
   report.toFetchCount = toFetch.length;
   report.removedCount = toRemove.length;
   report.unchangedCount = liveSubjects.length - toFetch.length;
-  report.addedSample = addedCodes.slice(0, 10);
-  report.changedSample = changedCodes.slice(0, 10);
-  report.removedSample = toRemove.map(entry => entry.code).slice(0, 10);
-  report.addedCodes = [...addedCodes].sort();
-  report.changedCodes = [...changedCodes].sort();
+  report.addedCodes = added.map(subject => subject.code).sort();
+  report.changedCodes = changed.map(subject => subject.code).sort();
   report.removedCodes = toRemove.map(entry => entry.code).sort();
 
   const fetchedSubjects: Array<{ code: string; detail: Record<string, unknown> }> = [];
@@ -308,18 +296,12 @@ async function processVersion(
     }
   };
 
-  const state: VersionState = { updatedAt: now };
-
   const hadChanges = toFetch.length > 0 || toRemove.length > 0;
 
   return {
     report,
-    state,
     hadChanges,
     skippedCodes: [...SKIP].filter(code => localSubjects.has(code) || liveSubjects.some(subject => subject.code === code)),
-    changedCodes: [...changedCodes].sort(),
-    addedCodes: [...addedCodes].sort(),
-    removedCodes: toRemove.map(entry => entry.code).sort(),
     apply,
   };
 }
@@ -410,9 +392,9 @@ function createHistoryEntry(params: {
       fetchedCount: report.fetchedCount,
       removedCount: report.removedCount,
       unchangedCount: report.unchangedCount,
-      addedCodes: report.addedCodes ?? [],
-      removedCodes: report.removedCodes ?? [],
-      changedCodes: report.changedCodes ?? [],
+      addedCodes: report.addedCodes,
+      removedCodes: report.removedCodes,
+      changedCodes: report.changedCodes,
     };
   };
 
@@ -467,7 +449,6 @@ async function main() {
       gy25: createVersionReport('gy25'),
     };
 
-    const versionStates: Partial<Record<VersionKey, VersionState>> = {};
     let hadChanges = false;
     let hadErrors = false;
 
@@ -480,7 +461,6 @@ async function main() {
       try {
         const result = await processVersion(version, now, version === 'gy11' ? gy11List : undefined);
         versionReports[version] = result.report;
-        versionStates[version] = result.state;
         prepared.push(result);
       } catch (error) {
         hadErrors = true;
@@ -522,21 +502,12 @@ async function main() {
     await saveAPIMetadata(currentMetadata);
     await saveFetchReport(report);
 
-    if (!versionStates.gy11 || !versionStates.gy25) {
-      throw new Error('Missing version state after successful processing run.');
-    }
-
-    const fullVersionStates: Record<VersionKey, VersionState> = {
-      gy11: versionStates.gy11,
-      gy25: versionStates.gy25,
-    };
-
     const state: FetchState = {
       apiVersion: currentMetadata.apiVersion,
       apiReleased: currentMetadata.apiReleased,
       apiStatus: currentMetadata.apiStatus,
       updatedAt: now,
-      versions: fullVersionStates,
+      versions: { gy11: { updatedAt: now }, gy25: { updatedAt: now } },
     };
     await saveFetchState(state);
 

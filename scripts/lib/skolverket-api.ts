@@ -137,6 +137,11 @@ export async function fetchSubject(version: VersionKey, code: string): Promise<R
   if (!subject || typeof subject !== 'object') {
     throw new Error(`No subject field in response for ${version}/${code}`);
   }
+  // Filen får namn efter svarets kod, så ett annat ämne skulle skriva över fel fil.
+  const received = (subject as Record<string, unknown>).code;
+  if (received !== code) {
+    throw new Error(`Asked for ${version}/${code} but the response contains ${String(received)}`);
+  }
   return subject as Record<string, unknown>;
 }
 

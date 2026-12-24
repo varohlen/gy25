@@ -128,6 +128,23 @@ test("ogiltigt GY11-svar stoppar synken innan metadata eller ämnen skrivs", () 
   }
 });
 
+test("ett detaljsvar med ett annat ämne stoppar synken", () => {
+  const env = setup({ gy11: GY11, gy25: GY25 });
+  try {
+    const api = validApi();
+    const result = env.sync({
+      ...api,
+      gy25: list([...GY25, "HHHH"].map((code) => subject(code))),
+      subjects: { ...api.subjects, HHHH: subject("ZZZZ") },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /HHHH.*ZZZZ/);
+    assertUntouched(env);
+  } finally {
+    env.cleanup();
+  }
+});
+
 test("borttagningar över taket kräver --allow-removals", () => {
   const env = setup({ gy11: GY11, gy25: GY25 });
   try {
