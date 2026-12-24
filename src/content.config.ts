@@ -1,4 +1,6 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 // Common fields between GY11 and GY25
 const commonFields = {
@@ -12,7 +14,7 @@ const commonFields = {
   skolfsGrund: z.string().optional(),
   skolfsAndring: z.string().optional(),
   nameHeading: z.string().optional(),
-  lastUpdated: z.string().datetime()
+  lastUpdated: z.iso.datetime()
 };
 
 // Schema for GY11 subjects
@@ -95,22 +97,25 @@ const siteChangelogSchema = z.object({
   details: z.array(z.string()).optional(),
 });
 
+// Alla JSON-filer i src/content/<mapp>/
+const jsonFiles = (folder: string) => glob({ pattern: '*.json', base: `./src/content/${folder}` });
+
 // Define collections
 export const collections = {
   'gy11-subjects': defineCollection({
-    type: 'data',
+    loader: jsonFiles('gy11-subjects'),
     schema: gy11Schema,
   }),
   'gy25-subjects': defineCollection({
-    type: 'data',
+    loader: jsonFiles('gy25-subjects'),
     schema: gy25Schema,
   }),
   'metadata': defineCollection({
-    type: 'data',
+    loader: jsonFiles('metadata'),
     schema: metadataSchema,
   }),
   'site-changelog': defineCollection({
-    type: 'data',
+    loader: jsonFiles('site-changelog'),
     schema: siteChangelogSchema,
   }),
 };

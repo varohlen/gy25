@@ -9,7 +9,7 @@
   "routes": [{ "pattern": "gy25.se", "custom_domain": true }],
   "workers_dev": false,
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/client",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",

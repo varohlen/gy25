@@ -14,13 +14,13 @@ eller, från laptopen, `ssh server1-ts`. Laptopens klon är avvecklad.
 ## Verktyg
 
 Använd pnpm enligt `packageManager` i `package.json` och `pnpm-lock.yaml`. Node.js måste vara
-`^22.22.2 || >=24.15.0` (krav från pnpm 12). `.node-version` anger Node 24.
+`^22.23.4 || >=24.15.0` (krav från Astro 7 och pnpm 12). `.node-version` anger Node 24.
 Kör kommandona från repots rot eftersom dataskripten använder `process.cwd()`.
 
 ```bash
 pnpm install --frozen-lockfile                       # Installera från låsfilen
 pnpm dev                                         # Lokal utveckling
-pnpm build                                       # Statiskt bygge till dist/
+pnpm build                                       # Bygge: filer till dist/client/, Workern till dist/server/
 pnpm preview                                     # Förhandsvisa bygget
 pnpm worker                                      # Kör Workern lokalt (bygg först), http://localhost:8787
 pnpm compare-sites                               # Jämför gy25.se med den lokala Workern, adress för adress
@@ -39,9 +39,9 @@ kör `pnpm check` separat. GitHub Actions kör alla tre på varje PR och på `ma
 
 ## Stack
 
-- Astro 5 med `output: 'static'`, `@astrojs/cloudflare` och automatisk sitemap.
+- Astro 7 med `output: 'static'`, `@astrojs/cloudflare` och automatisk sitemap.
 - TypeScript med `astro/tsconfigs/strict`; aliaset `@/*` pekar på `src/*`.
-- Tailwind CSS 3. Rubriker använder Lexend och brödtext Inter.
+- Tailwind CSS 3 via `postcss.config.mjs` och `src/styles/tailwind.css`. Rubriker använder Lexend och brödtext Inter.
 - Läroplansdata lagras som JSON i Astro content collections med Zod-scheman.
 
 ## Struktur
@@ -52,7 +52,7 @@ src/
 ├── pages/andringar/             Innehålls- och webbplatschangelog
 ├── components/                 Ämnes-/kursvyer och jämförelsekomponenter
 ├── layouts/                    Gemensamma och versionsspecifika layouter
-├── content/config.ts           Scheman för collections
+├── content.config.ts           Scheman för collections
 ├── content/{gy25-subjects,gy11-subjects}/  Hämtad läroplansdata
 ├── content/metadata/            API-version och status
 ├── content/site-changelog/      Webbplatsens changelog-poster i JSON
@@ -88,7 +88,7 @@ docs/                           Planer för API v2 och AI-interoperabilitet
   Kontrollera produktionsbygget och att uppdateringen syns på gy25.se;
   en branch-preview räcker inte som slutförd publicering.
 - Webbplatsändringar dokumenteras i `src/content/site-changelog/` enligt schemat
-  i `src/content/config.ts`. API-historik kommer från datasynkens tillståndsfiler.
+  i `src/content.config.ts`. API-historik kommer från datasynkens tillståndsfiler.
 - Det finns ingen automatisk datasynk. En schemalagd T3-uppgift på server1 kör
   `pnpm check-updates` och frågar användaren om en uppdatering ska köras när
   Skolverket har ändrat något. Synken körs sedan manuellt enligt punkterna ovan.
@@ -96,12 +96,18 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 ## Publicering
 
 - Sedan 2026-12-14 ligger gy25.se på Workern `gy25`. En push till `main` bygger och driftsätter den (Workers Builds).
-- Pages-projektet `gy25` ligger kvar på gy25.pages.dev som reserv och bygger fortfarande `main`.
+- Backa en trasig version: `wrangler rollback`, eller välj en tidigare version under Workern `gy25` i Cloudflare.
+- Pages-projektet `gy25` (gy25.pages.dev) fungerar inte sedan Astro 7. Bygget blir grönt, men filerna
+  hamnar under `/client/` och alla vanliga adresser ger 404. Den sista fungerande versionen där är
+  byggd från den sista commiten på `main` före Astro 7.
 - Backa till Pages: ta bort `routes` i `wrangler.jsonc`, ta bort domänen från Workern, lägg till gy25.se i
   Pages-projektet och sätt DNS-posten till CNAME `gy25.pages.dev` med proxy.
 - `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `pages_build_output_dir`, för då läser Pages filen.
 - Workern skickar http till https. Pages gjorde det själv.
-- `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/`.
+- `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/client/`.
+- `pnpm build` bygger in `worker/` och `wrangler.jsonc` i `dist/server/`. Wrangler läser den byggda versionen, så bygg om efter
+  ändringar i dem.
+- `@astrojs/cloudflare` ligger kvar på version 14. Version 15 ersätter `wrangler.jsonc` och Wrangler med `cloudflare.config.ts` och `cf`.
 - Headers för filer står i `public/_headers`, för renderade sidor i `src/middleware.ts`.
   De fyra säkerhetshuvudena ska stå i båda, och ett test vaktar det. Övriga tre gäller bara filer, som på Pages.
 - Adresser i `public/_redirects` ska också stå som undantag i `run_worker_first`. Ett test vaktar det.

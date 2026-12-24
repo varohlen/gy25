@@ -2,7 +2,7 @@
  * Hanterar sidorna på gy25.se:
  *
  * - http skickas vidare till https.
- * - `/compare/*` renderas av Astro. Allt annat är förbyggda filer i dist/.
+ * - `/compare/*` renderas av Astro. Allt annat är förbyggda filer i dist/client/.
  * - Svaren från filerna rättas så att de blir som på Cloudflare Pages: 308, charset och cachning.
  * - Sidvisningar räknas i besöksstatistiken. Ingen IP-adress, inget id och inga kakor sparas.
  *

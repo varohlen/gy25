@@ -1,4 +1,4 @@
-# Gäller filerna i dist/, både i Workern och på Cloudflare Pages. Sidor som
+# Gäller filerna i dist/client/. Sidor som
 # renderas av Astro (/compare/*) får sina headers via src/middleware.ts.
 # De tre sista lade Pages till själv. Workers gör inte det.
 /*
