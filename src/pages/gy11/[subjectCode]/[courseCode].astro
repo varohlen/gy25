@@ -8,16 +8,7 @@ import GY11LegacyBanner from '../../../components/GY11LegacyBanner.astro';
 import SourceNote from '../../../components/SourceNote.astro';
 import { loadFetchReport, toSvDate } from '../../../utils/changelog';
 
-interface Course {
-  code: string;
-  name: string;
-  points?: string;
-  description?: string;
-  centralContent?: {
-    text: string;
-  };
-  knowledgeRequirements?: { text: string; gradeStep?: string }[];
-}
+type Subject = CollectionEntry<'gy11-subjects'>;
 
 interface StaticPath {
   params: {
@@ -25,8 +16,8 @@ interface StaticPath {
     courseCode: string;
   };
   props: {
-    subject: CollectionEntry<'gy11-subjects'>;
-    course: Course;
+    subject: Subject;
+    course: NonNullable<Subject['data']['courses']>[number];
     changeReportHref: string | null;
   };
 }

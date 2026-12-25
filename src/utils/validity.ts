@@ -36,12 +36,12 @@ export function validityText({ startDate, endDate, canceledDate }: ValidityDates
  */
 export function validityBadge(
   { startDate, endDate }: ValidityDates,
-  { always = false, today = BUILD_DAY }: { always?: boolean; today?: string } = {}
+  { always = false }: { always?: boolean } = {}
 ): ValidityBadge | null {
   const start = day(startDate);
   const end = day(endDate);
-  if (end && end >= today) return { label: `Upphör ${formatSvDay(end)}`, tone: 'ending' };
-  if (start && start > today) return { label: `Gäller från ${formatSvDay(start)}`, tone: 'upcoming' };
+  if (end && end >= BUILD_DAY) return { label: `Upphör ${formatSvDay(end)}`, tone: 'ending' };
+  if (start && start > BUILD_DAY) return { label: `Gäller från ${formatSvDay(start)}`, tone: 'upcoming' };
   if (always && start) return { label: `Gäller från ${formatSvDay(start)}`, tone: 'neutral' };
   return null;
 }
