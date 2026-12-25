@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { comparisonDataPath, comparisonItems, type ComparisonCourse } from "../../src/utils/comparison-data";
@@ -75,12 +75,40 @@ test("varje ämne, kurs och nivå i läroplansdatan får en post", () => {
   }
 });
 
-test("sidor som renderas i Workern läser inte in alla ämnen", () => {
-  const pages = path.join(process.cwd(), "src/pages");
-  const rendered = readdirSync(pages, { recursive: true, encoding: "utf8" })
+/** Lokala filer och paket som en fil läser in när Workern startar. Typer och utvecklingsgrenar följer inte med i bygget. */
+function importsOf(file: string): string[] {
+  const source = readFileSync(file, "utf8").replace(/^( *)if \(import\.meta\.env\.DEV\) \{\n[\s\S]*?^\1\}/gm, "");
+  return [
+    ...source.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\bfrom\s*)?['"]([^'"]+)['"]/gm),
+    ...source.matchAll(/\bimport\(\s*['"]([^'"]+)['"]/g),
+  ].map((match) => match[1]);
+}
+
+test("sidor som renderas i Workern läser inte in alla ämnen, inte heller via en komponent", () => {
+  const src = path.join(process.cwd(), "src");
+  const rendered = readdirSync(path.join(src, "pages"), { recursive: true, encoding: "utf8" })
     .filter((file) => /\.(astro|ts)$/.test(file))
-    .map((file) => ({ file, source: readFileSync(path.join(pages, file), "utf8") }))
-    .filter(({ source }) => /prerender\s*=\s*false/.test(source));
+    .map((file) => path.join(src, "pages", file))
+    .filter((file) => /prerender\s*=\s*false/.test(readFileSync(file, "utf8")));
   assert.ok(rendered.length > 0);
-  for (const { file, source } of rendered) assert.doesNotMatch(source, /from ['"]astro:content['"]/, file);
+
+  // Vägen dit skrivs ut i felet, så att det syns vilken import som ska bort.
+  const queue = [...rendered, path.join(src, "middleware.ts")].map((file) => [file]);
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const chain = queue.pop()!;
+    const file = chain.at(-1)!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const name of importsOf(file)) {
+      const route = [...chain.map((step) => path.relative(src, step)), name].join(" → ");
+      assert.notEqual(name, "astro:content", route);
+      if (!/^[.@]\//.test(name) && !name.startsWith("..")) continue;
+      const target = name.startsWith("@/") ? path.join(src, name.slice(2)) : path.resolve(path.dirname(file), name);
+      const found = [target, `${target}.ts`, path.join(target, "index.ts")].find((candidate) => /\.\w+$/.test(candidate) && existsSync(candidate));
+      assert.ok(found, `Hittar inte filen: ${route}`);
+      if (/\.(astro|ts)$/.test(found)) queue.push([...chain, found]);
+    }
+  }
+  assert.ok(seen.has(path.join(src, "utils/load-comparison-item.ts")), "importerna ska följas");
 });

@@ -1,69 +1,29 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-
-const root = fileURLToPath(new URL("../..", import.meta.url));
-const tsx = path.join(root, "node_modules/tsx/dist/loader.mjs");
+import { createSandbox, mockApi, root, subject, tsx, type Subject } from "./sync-sandbox";
 
 test("syncs retain complete, immutable reports through no-change and subsequent updates", () => {
-  const cwd = mkdtempSync(path.join(os.tmpdir(), "gy25-change-history-"));
-  const run = (command: string, args: string[]) => execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  const json = (relative: string, value: unknown) => {
-    const filePath = path.join(cwd, relative);
-    mkdirSync(path.dirname(filePath), { recursive: true });
-    writeFileSync(filePath, JSON.stringify(value));
+  const before = subject("AAAA", "2026-09-01", { name: "Äldre namn", purpose: "Tidigare syfte för undervisningen." });
+  const removed = subject("CCCC", "2026-09-01", { name: "Ett borttaget ämne", purpose: "Ett tidigare ämnessyfte." });
+  const gy11 = subject("GYAA", "2026-09-01", { name: "Ett GY11-ämne", purpose: "Ett oförändrat GY11-syfte." });
+  const env = createSandbox({ gy11: [gy11], gy25: [before, removed] });
+  const { cwd, read, analyze } = env;
+  const sync = (gy25: Subject[]) => {
+    const { status, stderr } = env.sync(mockApi([gy11], gy25));
+    assert.equal(status, 0, stderr);
   };
-  const read = (relative: string) => JSON.parse(readFileSync(path.join(cwd, relative), "utf8"));
-  const subject = (code: string, name: string, date: string, purpose: string) => ({
-    code, name, modifiedDate: date, purpose,
-    courses: [{ code: `${code}1000X`, name: "Nivå 1", centralContent: { text: "Ett centralt innehåll för undervisningen." } }],
-  });
-  const mockPath = path.join(cwd, "mock-api.mjs");
-  const sync = (subjects: unknown[]) => {
-    json("mock-subjects.json", subjects);
-    run(process.execPath, ["--import", tsx, "--import", mockPath, path.join(root, "scripts/fetch-skolverket-data.ts")]);
-  };
-  const analyze = () => run(process.execPath, ["--import", tsx, path.join(root, "scripts/analyze-curriculum-changes.ts"), "report"]);
   const archives = () => readdirSync(path.join(cwd, "scripts/state/change-reports"));
-  const loadLatest = () => JSON.parse(run(process.execPath, ["--import", tsx, "--input-type=module", "-e",
+  const loadLatest = () => JSON.parse(env.run(process.execPath, ["--import", tsx, "--input-type=module", "-e",
     `import {loadChangeImpactReport} from ${JSON.stringify(pathToFileURL(path.join(root, "src/utils/changelog.ts")).href)}; console.log(JSON.stringify(loadChangeImpactReport()));`]));
 
   try {
-    writeFileSync(mockPath, `
-      import {readFileSync} from 'node:fs';
-      const subjects=JSON.parse(readFileSync('mock-subjects.json','utf8'));
-      const gy11Subjects=JSON.parse(readFileSync('mock-gy11-subjects.json','utf8'));
-      globalThis.fetch=async input=>{
-        const url=new URL(input);
-        let data;
-        if(url.pathname==='/syllabus/v1/subjects') {
-          const list=url.searchParams.get('typeOfSyllabus')==='GRADE_SUBJECT_SYLLABUS'?subjects:gy11Subjects;
-          data={apiVersion:'test',apiReleased:'2026-10-01',apiStatus:'active',totalElements:list.length,subjects:list};
-        } else {
-          const subject=[...subjects,...gy11Subjects].find(s=>s.code===url.pathname.split('/').pop());
-          if(!subject) throw new Error('Unexpected mock request: '+url);
-          data={subject};
-        }
-        return Response.json(data);
-      };
-    `);
-    run("git", ["init", "--quiet"]);
-    const before = subject("AAAA", "Äldre namn", "2026-09-01", "Tidigare syfte för undervisningen.");
-    const removed = subject("CCCC", "Ett borttaget ämne", "2026-09-01", "Ett tidigare ämnessyfte.");
-    json("src/content/gy25-subjects/AAAA.json", before);
-    json("src/content/gy25-subjects/CCCC.json", removed);
-    const gy11 = subject("GYAA", "Ett GY11-ämne", "2026-09-01", "Ett oförändrat GY11-syfte.");
-    json("mock-gy11-subjects.json", [gy11]);
-    json("src/content/gy11-subjects/GYAA.json", gy11);
-    run("git", ["add", "."]);
-    run("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Baseline"]);
+    env.commit("Baseline");
 
-    const changed = subject("AAAA", "Namn vid första uppdateringen", "2026-10-01", "Ett nytt syfte för undervisningen.");
-    const added = subject("BBBB", "Nytt ämne", "2026-10-01", "Syftet för ett nytt ämne.");
+    const changed = subject("AAAA", "2026-10-01", { name: "Namn vid första uppdateringen", purpose: "Ett nytt syfte för undervisningen." });
+    const added = subject("BBBB", "2026-10-01", { name: "Nytt ämne", purpose: "Syftet för ett nytt ämne." });
     sync([changed, added]);
     analyze();
     assert.equal(archives().length, 1);
@@ -84,8 +44,7 @@ test("syncs retain complete, immutable reports through no-change and subsequent 
 
     analyze();
     assert.equal(readFileSync(firstFile, "utf8"), firstBytes, "reanalysis must not overwrite an existing archive");
-    run("git", ["add", "."]);
-    run("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "First update"]);
+    env.commit("First update");
 
     sync([changed, added]);
     assert.equal(read("scripts/state/fetch-report-latest.json").hadChanges, false);
@@ -95,7 +54,7 @@ test("syncs retain complete, immutable reports through no-change and subsequent 
     assert.equal(loadLatest().gy25.entries.length, 3, "the website must keep the last content update after an empty analysis");
     assert.equal(readFileSync(firstFile, "utf8"), firstBytes);
 
-    const next = subject("AAAA", "Senare namn", "2026-10-02", "Undervisningen har fått ännu ett nytt syfte.");
+    const next = subject("AAAA", "2026-10-02", { name: "Senare namn", purpose: "Undervisningen har fått ännu ett nytt syfte." });
     sync([next, added]);
     analyze();
     assert.equal(archives().length, 2);
@@ -103,6 +62,6 @@ test("syncs retain complete, immutable reports through no-change and subsequent 
     assert.equal(loadLatest().gy25.entries[0].name, next.name);
     assert.equal(readFileSync(firstFile, "utf8"), firstBytes, "later syncs must retain the original names, metadata and details");
   } finally {
-    rmSync(cwd, { recursive: true, force: true });
+    env.cleanup();
   }
 });
