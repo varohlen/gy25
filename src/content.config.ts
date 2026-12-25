@@ -2,7 +2,12 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// Common fields between GY11 and GY25
+const knowledgeRequirements = z.array(z.object({
+  text: z.string(),
+  gradeStep: z.string()
+})).optional();
+
+// Fält som är gemensamma för GY11- och GY25-ämnen
 const commonFields = {
   code: z.string(),
   name: z.string(),
@@ -14,14 +19,7 @@ const commonFields = {
   skolfsGrund: z.string().optional(),
   skolfsAndring: z.string().optional(),
   nameHeading: z.string().optional(),
-  lastUpdated: z.iso.datetime()
-};
-
-// Schema for GY11 subjects
-const gy11Schema = z.object({
-  ...commonFields,
-  englishName: z.string().optional(),
-  version: z.literal('gy11'),
+  lastUpdated: z.iso.datetime(),
   versionInfo: z.string().optional(),
   description: z.string().optional(),
   purpose: z.string().optional(),
@@ -40,45 +38,21 @@ const gy11Schema = z.object({
     centralContent: z.object({
       text: z.string()
     }).optional(),
-    knowledgeRequirements: z.array(z.object({
-      text: z.string(),
-      gradeStep: z.string()
-    })).optional()
+    knowledgeRequirements
   })).optional(),
+};
+
+const gy11Schema = z.object({
+  ...commonFields,
+  version: z.literal('gy11'),
+  englishName: z.string().optional(),
 });
 
-// Schema for GY25 subjects
 const gy25Schema = z.object({
   ...commonFields,
   version: z.literal('gy25'),
-  versionInfo: z.string().optional(),
-  description: z.string().optional(),
-  purposeHeading: z.string().optional(),
-  purpose: z.string().optional(),
-  categories: z.array(z.object({
-    name: z.string()
-  })).optional(),
-  courses: z.array(z.object({
-    code: z.string(),
-    name: z.string(),
-    codeHeading: z.string().optional(),
-    nameHeading: z.string().optional(),
-    points: z.string().optional(),
-    description: z.string().optional(),
-    centralCntHeading: z.string().optional(),
-    centralContent: z.object({
-      text: z.string()
-    }).optional(),
-    knowledgeRequirements: z.array(z.object({
-      text: z.string(),
-      gradeStep: z.string()
-    })).optional()
-  })).optional(),
   knowledgeReqsHeading: z.string().optional(),
-  knowledgeRequirements: z.array(z.object({
-    text: z.string(),
-    gradeStep: z.string()
-  })).optional(),
+  knowledgeRequirements,
 });
 
 // Schema for API metadata
