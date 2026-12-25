@@ -46,7 +46,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
     <p class="mt-3 text-xs text-gray-500">Kategorin visas på kortet när du fäller ut det.</p>
   </details>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 [--list-card-height:5.75rem]">
     {subjects.map((subject) => {
       // Prepare search terms while keeping the original layout
       const categories = subject.data.categories?.map(c => c.name).join(' ') || '';
@@ -61,7 +61,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
 
       return (
         <div 
-          class={`min-w-0 rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card ${gy25SubjectBg(subject.data.categories, { hover: true })}`}
+          class={`min-w-0 rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${gy25SubjectBg(subject.data.categories, { hover: true })}`}
           data-search={searchTerms}
         >
           <div class="flex justify-between items-start gap-2 mb-4">

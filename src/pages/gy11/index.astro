@@ -21,7 +21,7 @@ subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
         .toLowerCase();
 
       return (
-        <div class={`rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card ${gy11SubjectBg(subject.data.categories)}`} data-search={searchTerms}>
+        <div class={`rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${gy11SubjectBg(subject.data.categories)}`} data-search={searchTerms}>
           <div class="flex justify-between items-start mb-3">
             <div class="flex-grow">
               <div class="flex items-baseline gap-3 mb-1">
