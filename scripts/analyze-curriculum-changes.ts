@@ -2,32 +2,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { archiveChangeImpactReport } from "./lib/change-report-history";
-import type { SubjectChangeEntry } from "../src/utils/changelog";
+import type { ChangeImpactReport, ImpactLevel, SubjectChangeEntry, VersionKey } from "../src/utils/changelog";
 
-type Version = "gy11" | "gy25";
-type Level = "high" | "medium" | "low";
-
-const CONTENT_DIR: Record<Version, string> = {
+const CONTENT_DIR: Record<VersionKey, string> = {
   gy11: "src/content/gy11-subjects",
   gy25: "src/content/gy25-subjects",
 };
 
 const STATE_DIR = "scripts/state";
-
-type SubjectEntry = SubjectChangeEntry;
-
-type VersionReport = {
-  totalChanged: number;
-  buckets: Record<Level, string[]>;
-  entries: SubjectEntry[];
-};
-
-type FullReport = {
-  generatedAt: string;
-  baseline: string;
-  gy11: VersionReport;
-  gy25: VersionReport;
-};
 
 // The default 1 MiB buffer is too small for large subject files (the largest is close to 500 KB).
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
@@ -90,12 +72,7 @@ function normalizeKnowledgeRequirement(value: unknown): string {
   }
 
   const req = value as Record<string, unknown>;
-  const step =
-    normalizeText(req.gradeStep) ||
-    normalizeText(req.grade) ||
-    normalizeText(req.step);
-  const text = normalizeText(req.text);
-  return `${step}|${text}`;
+  return `${normalizeText(req.gradeStep)}|${normalizeText(req.text)}`;
 }
 
 function stripHtml(html: unknown): string {
@@ -121,18 +98,24 @@ function extractTextUnits(value: unknown): string[] {
     .filter((line) => line.length >= 24);
 }
 
+function diffTextUnits(before: unknown, after: unknown): { added: string[]; removed: string[] } {
+  const beforeUnits = extractTextUnits(before);
+  const afterUnits = extractTextUnits(after);
+  const beforeSet = new Set(beforeUnits);
+  const afterSet = new Set(afterUnits);
+  return {
+    added: afterUnits.filter((line) => !beforeSet.has(line)),
+    removed: beforeUnits.filter((line) => !afterSet.has(line)),
+  };
+}
+
 function clip(text: string, maxLen = 220): string {
   if (text.length <= maxLen) return text;
   return `${text.slice(0, maxLen).trim()}...`;
 }
 
 function textHighlights(before: unknown, after: unknown, maxItems = 4): string[] {
-  const beforeUnits = extractTextUnits(before);
-  const afterUnits = extractTextUnits(after);
-  const beforeSet = new Set(beforeUnits);
-  const afterSet = new Set(afterUnits);
-  const added = afterUnits.filter((line) => !beforeSet.has(line));
-  const removed = beforeUnits.filter((line) => !afterSet.has(line));
+  const { added, removed } = diffTextUnits(before, after);
   if (
     added.length === 1 &&
     removed.length === 1 &&
@@ -199,13 +182,8 @@ function buildGradeCriteriaHighlights(oldOwner: any, newOwner: any, prefix = "")
 
 // True when a text lost more sentences than it gained, so it is not just a reformulation.
 function hasNetRemoval(before: unknown, after: unknown): boolean {
-  const beforeUnits = extractTextUnits(before);
-  const afterUnits = extractTextUnits(after);
-  const beforeSet = new Set(beforeUnits);
-  const afterSet = new Set(afterUnits);
-  const added = afterUnits.filter((line) => !beforeSet.has(line)).length;
-  const removed = beforeUnits.filter((line) => !afterSet.has(line)).length;
-  return removed > added;
+  const { added, removed } = diffTextUnits(before, after);
+  return removed.length > added.length;
 }
 
 function courseCentralText(course: any): unknown {
@@ -272,7 +250,7 @@ function collectDiff(before: unknown, after: unknown, basePath = ""): DiffItem[]
   return [{ path: basePath || "(root)", before, after }];
 }
 
-function compareSubject(filePath: string): SubjectEntry {
+function compareSubject(filePath: string): SubjectChangeEntry {
   const oldDoc = loadOldJson(filePath);
   const newDoc = loadNewJson(filePath);
   const code = path.basename(filePath, ".json");
@@ -389,7 +367,7 @@ function compareSubject(filePath: string): SubjectEntry {
     (field) => stableJson(oldDoc[field]) !== stableJson(newDoc[field]),
   );
 
-  let level: Level = "low";
+  let level: ImpactLevel = "low";
   if (addedCourses.length > 0 || removedCourses.length > 0 || knowledgeChanged) {
     level = "high";
   } else if (
@@ -428,11 +406,11 @@ function compareSubject(filePath: string): SubjectEntry {
   };
 }
 
-function generateVersionReport(version: Version): VersionReport {
+function generateVersionReport(version: VersionKey): ChangeImpactReport[VersionKey] {
   const dir = CONTENT_DIR[version];
   const changedFiles = listChangedFiles(dir);
   const entries = changedFiles.map(compareSubject).sort((a, b) => a.code.localeCompare(b.code));
-  const buckets: Record<Level, string[]> = {
+  const buckets: Record<ImpactLevel, string[]> = {
     high: entries.filter((e) => e.level === "high").map((e) => e.code),
     medium: entries.filter((e) => e.level === "medium").map((e) => e.code),
     low: entries.filter((e) => e.level === "low").map((e) => e.code),
@@ -444,7 +422,7 @@ function generateVersionReport(version: Version): VersionReport {
   };
 }
 
-function writeReportFiles(report: FullReport): void {
+function writeReportFiles(report: ChangeImpactReport): void {
   archiveChangeImpactReport(report);
   mkdirSync(STATE_DIR, { recursive: true });
   writeFileSync(
@@ -452,41 +430,46 @@ function writeReportFiles(report: FullReport): void {
     JSON.stringify(report, null, 2),
   );
 
+  const versionLines = (version: VersionKey) => {
+    const { totalChanged, buckets } = report[version];
+    return [
+      `## ${version.toUpperCase()}`,
+      `- Changed subjects: ${totalChanged}`,
+      `- High impact (${buckets.high.length}): ${buckets.high.join(", ") || "-"}`,
+      `- Medium impact (${buckets.medium.length}): ${buckets.medium.join(", ") || "-"}`,
+      `- Low impact (${buckets.low.length}): ${buckets.low.join(", ") || "-"}`,
+      "",
+    ];
+  };
   const lines = [
     "# Change Impact Report",
     "",
     `Generated: ${report.generatedAt}`,
     `Baseline: ${report.baseline}`,
     "",
-    "## GY25",
-    `- Changed subjects: ${report.gy25.totalChanged}`,
-    `- High impact (${report.gy25.buckets.high.length}): ${report.gy25.buckets.high.join(", ") || "-"}`,
-    `- Medium impact (${report.gy25.buckets.medium.length}): ${report.gy25.buckets.medium.join(", ") || "-"}`,
-    `- Low impact (${report.gy25.buckets.low.length}): ${report.gy25.buckets.low.join(", ") || "-"}`,
-    "",
-    "## GY11",
-    `- Changed subjects: ${report.gy11.totalChanged}`,
-    `- High impact (${report.gy11.buckets.high.length}): ${report.gy11.buckets.high.join(", ") || "-"}`,
-    `- Medium impact (${report.gy11.buckets.medium.length}): ${report.gy11.buckets.medium.join(", ") || "-"}`,
-    `- Low impact (${report.gy11.buckets.low.length}): ${report.gy11.buckets.low.join(", ") || "-"}`,
-    "",
+    ...versionLines("gy25"),
+    ...versionLines("gy11"),
   ];
   writeFileSync(path.join(STATE_DIR, "change-impact-report.md"), lines.join("\n"));
 }
 
-function readOrBuildReport(): FullReport {
+function buildReport(): ChangeImpactReport {
+  const report: ChangeImpactReport = {
+    generatedAt: new Date().toISOString(),
+    baseline: "git HEAD vs current workspace",
+    gy11: generateVersionReport("gy11"),
+    gy25: generateVersionReport("gy25"),
+  };
+  writeReportFiles(report);
+  return report;
+}
+
+function readOrBuildReport(): ChangeImpactReport {
   const reportPath = path.join(STATE_DIR, "change-impact-report.json");
   try {
-    return JSON.parse(readFileSync(reportPath, "utf8")) as FullReport;
+    return JSON.parse(readFileSync(reportPath, "utf8")) as ChangeImpactReport;
   } catch {
-    const report: FullReport = {
-      generatedAt: new Date().toISOString(),
-      baseline: "git HEAD vs current workspace",
-      gy11: generateVersionReport("gy11"),
-      gy25: generateVersionReport("gy25"),
-    };
-    writeReportFiles(report);
-    return report;
+    return buildReport();
   }
 }
 
@@ -496,11 +479,12 @@ function getArg(flag: string): string | undefined {
   return process.argv[idx + 1];
 }
 
-function writeSubjectDiff(version: Version, code: string, full = false): string {
+function writeSubjectDiff(version: VersionKey, code: string, full = false): string {
   const filePath = `${CONTENT_DIR[version]}/${code}.json`;
   const oldDoc = loadOldJson(filePath);
   const newDoc = loadNewJson(filePath);
   const view = (value: unknown) => formatValue(value, full ? Number.MAX_SAFE_INTEGER : 280);
+  const itemLines = (item: DiffItem) => [`- ${item.path}`, `  before: ${view(item.before)}`, `  after: ${view(item.after)}`];
 
   if (!oldDoc && !newDoc) {
     throw new Error(`Subject not found: ${version}/${code}`);
@@ -547,9 +531,7 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
       const diff = collectDiff(oldDoc[field] ?? null, newDoc[field] ?? null, field);
       lines.push(`- ${field} changes: ${diff.length}`);
       for (const item of diff.slice(0, 8)) {
-        lines.push(`- ${item.path}`);
-        lines.push(`  before: ${view(item.before)}`);
-        lines.push(`  after: ${view(item.after)}`);
+        lines.push(...itemLines(item));
       }
     }
     lines.push("");
@@ -587,9 +569,7 @@ function writeSubjectDiff(version: Version, code: string, full = false): string 
       if (courseDiffs.length) {
         perCourseDetails.push(`- ${courseCode}: ${courseDiffs.length} fältändringar`);
         for (const item of courseDiffs.slice(0, 10)) {
-          perCourseDetails.push(`- ${item.path}`);
-          perCourseDetails.push(`  before: ${view(item.before)}`);
-          perCourseDetails.push(`  after: ${view(item.after)}`);
+          perCourseDetails.push(...itemLines(item));
         }
       }
     }
@@ -619,20 +599,14 @@ function main(): void {
   const command = process.argv[2] || "report";
 
   if (command === "report") {
-    const report: FullReport = {
-      generatedAt: new Date().toISOString(),
-      baseline: "git HEAD vs current workspace",
-      gy11: generateVersionReport("gy11"),
-      gy25: generateVersionReport("gy25"),
-    };
-    writeReportFiles(report);
+    buildReport();
     console.log("Wrote scripts/state/change-impact-report.json");
     console.log("Wrote scripts/state/change-impact-report.md");
     return;
   }
 
   if (command === "subject") {
-    const version = (getArg("--version") || "gy25") as Version;
+    const version = (getArg("--version") || "gy25") as VersionKey;
     const code = getArg("--code");
     const full = process.argv.includes("--full");
     if (!code || (version !== "gy11" && version !== "gy25")) {
@@ -648,8 +622,8 @@ function main(): void {
 
   if (command === "list") {
     const report = readOrBuildReport();
-    const version = (getArg("--version") || "gy25") as Version;
-    const level = (getArg("--level") || "medium") as Level;
+    const version = (getArg("--version") || "gy25") as VersionKey;
+    const level = (getArg("--level") || "medium") as ImpactLevel;
     if ((version !== "gy11" && version !== "gy25") || !["high", "medium", "low"].includes(level)) {
       console.log("Usage: tsx scripts/analyze-curriculum-changes.ts list --version gy25 --level medium");
       process.exit(1);

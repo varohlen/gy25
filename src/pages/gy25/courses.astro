@@ -1,31 +1,19 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import GY25Layout from '../../layouts/GY25Layout.astro';
 import { gy25SubjectBg } from '../../utils/subject-colors';
 import { validityBadge, badgeClasses } from '../../utils/validity';
 
-interface Course {
-  code: string;
-  name: string;
-  points?: string;
-}
-
-type SubjectWithCourses = CollectionEntry<'gy25-subjects'>;
-
-const subjects = await getCollection('gy25-subjects') as SubjectWithCourses[];
+const subjects = await getCollection('gy25-subjects');
 
 // Flatten all courses into a single array with subject information
 const courses = subjects.flatMap(subject => 
   subject.data.courses?.map(course => ({
     ...course,
     subjectName: subject.data.name,
-    subjectCode: subject.data.code,
-    subjectId: subject.id
+    subjectCode: subject.data.code
   })) || []
 );
-
-// Sort subjects by name
-subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
 
 // Sort courses by subject name, subject code and then course name
 // (the code keeps same-named subjects such as STAD and STAS in separate groups)
@@ -38,8 +26,6 @@ courses.sort((a, b) => {
 const nameCounts = new Map<string, number>();
 subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?? 0) + 1));
 
-
-let subjectIndex = -1;
 let currentSubject = '';
 ---
 
@@ -51,10 +37,9 @@ let currentSubject = '';
 >
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="space-y-1 divide-y-2 divide-gray-200">
-      {courses.map((course, index) => {
+      {courses.map((course) => {
         const isNewSubject = currentSubject !== course.subjectCode;
         if (isNewSubject) {
-          subjectIndex++;
           currentSubject = course.subjectCode;
         }
         

@@ -6,12 +6,7 @@ import CourseView from '../../../components/gy25course.astro';
 import SourceNote from '../../../components/SourceNote.astro';
 import { getSubjectChange, isLevelAffected, loadFetchReport, toSvDate } from '../../../utils/changelog';
 
-interface Course {
-  code: string;
-  name: string;
-  points?: string;
-  centralContent?: { text: string };
-}
+type Subject = CollectionEntry<'gy25-subjects'>;
 
 interface StaticPath {
   params: {
@@ -19,8 +14,8 @@ interface StaticPath {
     courseCode: string;
   };
   props: {
-    subject: CollectionEntry<'gy25-subjects'>;
-    course: Course;
+    subject: Subject;
+    course: NonNullable<Subject['data']['courses']>[number];
   };
 }
 
