@@ -1,3 +1,21 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Långa listor: webbläsaren hoppar över layout och målning av kort utanför skärmen tills de närmar sig.
+ * Sökning på sidan, tangentbord och skärmläsare når dem ändå. Gäller inte utskrift, där allt ska med.
+ *
+ * Höjden är den vanliga höjden på kortets innehåll, utan padding och kantlinje. Stämmer den inte hoppar
+ * rullisten, och tillbakaknappen hamnar fel. Mät om den när korten ändras.
+ */
+@media screen {
+  .list-card {
+    content-visibility: auto;
+    contain-intrinsic-height: auto var(--list-card-height, 5.25rem);
+  }
+  .list-row {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 4.5rem;
+  }
+}

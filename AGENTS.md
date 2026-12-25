@@ -93,6 +93,8 @@ docs/                           Planer för API v2 och AI-interoperabilitet
   mergas till `main`, som publiceras på https://gy25.se via Cloudflare.
   Kontrollera produktionsbygget och att uppdateringen syns på gy25.se;
   en branch-preview räcker inte som slutförd publicering.
+- Korten i de långa listorna har klassen `list-card` eller `list-row` (`src/styles/tailwind.css`), så att webbläsaren hoppar
+  över dem utanför skärmen. Mät om höjden där om korten ändras, annars hamnar tillbakaknappen fel.
 - Webbplatsändringar dokumenteras i `src/content/site-changelog/` enligt schemat
   i `src/content.config.ts`. API-historik kommer från datasynkens tillståndsfiler.
 - Det finns ingen automatisk datasynk. En schemalagd T3-uppgift på server1 kör
@@ -103,11 +105,9 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 
 - Sedan 2026-12-14 ligger gy25.se på Workern `gy25`. En push till `main` bygger och driftsätter den (Workers Builds).
 - Backa en trasig version: `wrangler rollback`, eller välj en tidigare version under Workern `gy25` i Cloudflare.
-- Pages-projektet `gy25` (gy25.pages.dev) fungerar inte sedan Astro 7. Bygget blir grönt, men filerna
-  hamnar under `/client/` och alla vanliga adresser ger 404. Den sista fungerande versionen där är
-  byggd från den sista commiten på `main` före Astro 7.
-- Backa till Pages: ta bort `routes` i `wrangler.jsonc`, ta bort domänen från Workern, lägg till gy25.se i
-  Pages-projektet och sätt DNS-posten till CNAME `gy25.pages.dev` med proxy.
+- Pages-projektet `gy25` (gy25.pages.dev) används inte. De automatiska byggena är avstängda sedan 2026-12-24, eftersom
+  Pages inte klarar Astro 7: alla vanliga adresser ger 404. Den sista fungerande versionen är byggd från den sista
+  commiten på `main` före Astro 7.
 - `wrangler.jsonc` är källan för Workerns inställningar. Lägg inte in `pages_build_output_dir`, för då läser Pages filen.
 - Workern skickar http till https. Pages gjorde det själv.
 - `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/client/`.
