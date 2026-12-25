@@ -6,42 +6,15 @@ import SectionToggles from './SectionToggles.astro';
 import CopyLinkButton from './CopyLinkButton.astro';
 
 interface Props {
-  course: {
-    name: string;
-    code: string;
-    points?: string;
-    description?: string;
-    centralCntHeading?: string;
-    centralContent?: {
-      text: string;
-    };
-    purpose?: string;
-    knowledgeRequirements?: KnowledgeRequirement[];
-  };
   subject: CollectionEntry<'gy25-subjects'>;
-}
-
-interface KnowledgeRequirement {
-  text: string;
-  gradeStep: string;
-}
-
-interface SubjectData {
-  name: string;
-  code: string;
-  knowledgeRequirements: KnowledgeRequirement[];
-  courses: {
-    name: string;
-    code: string;
-    points: string;
-  }[];
+  course: NonNullable<Props['subject']['data']['courses']>[number];
 }
 
 const { course, subject } = Astro.props;
 
 // Many levels have an empty description ("<p></p>"); only show it when it has text
 const hasDescription = (course.description ?? '').replace(/<[^>]*>|&nbsp;|\s/g, '') !== '';
-const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`;
+const subjectHref = `/gy25/${subject.data.code.toLowerCase()}/`;
 
 ---
 
@@ -50,7 +23,7 @@ const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`
   <div class="bg-white rounded-lg shadow-sm p-6">
     <div class="flex items-baseline justify-between">
       <h1 class="text-3xl font-bold text-gray-900 font-heading">
-        {(subject.data as SubjectData).name} - {course.name}
+        {subject.data.name} - {course.name}
       </h1>
       {course.points && (
         <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
@@ -81,27 +54,27 @@ const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`
       </h2>
       <CopyLinkButton anchor="centralt-innehall" label="Centralt innehåll" class="flex-shrink-0" />
     </div>
-    <div id="central-content-content" class="section-content p-6 pt-0" data-section="central-content">
-      <div class="prose [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2" set:html={safeHtml(course.centralContent?.text)} />
+    <div id="central-content-content" class="section-content p-6 pt-0">
+      <div class="prose [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2" set:html={safeHtml(course.centralContent?.text)} />
     </div>
   </div>
 
   <!-- Section 3: Knowledge Requirements -->
-  {(subject.data as SubjectData).knowledgeRequirements && (
+  {subject.data.knowledgeRequirements && (
     <p class="text-gray-700 px-1">
-      Betygskriterierna gäller för ämnet <a href={subjectHref} class="text-blue-700 underline hover:text-blue-900">{(subject.data as SubjectData).name}</a> som helhet (ämnesbetyg) och omfattar de nivåer eleven läst.
+      Betygskriterierna gäller för ämnet <a href={subjectHref} class="text-blue-700 underline hover:text-blue-900">{subject.data.name}</a> som helhet (ämnesbetyg) och omfattar de nivåer eleven läst.
     </p>
   )}
-  {(subject.data as SubjectData).knowledgeRequirements && (
+  {subject.data.knowledgeRequirements && (
     <GradeRequirements
-      requirements={(subject.data as SubjectData).knowledgeRequirements ?? []}
+      requirements={subject.data.knowledgeRequirements}
       title="Betygskriterier"
       anchorId="betygskriterier"
     />
   )}
 
   <!-- Section 4: Related Courses -->
-  {(subject.data as SubjectData).courses && (
+  {subject.data.courses && (
     <div id="nivaer" data-anchor-section class="scroll-mt-4 bg-white rounded-lg shadow-sm">
       <div class="flex items-center gap-2 pr-4">
         <h2 class="flex-1 min-w-0 text-2xl font-bold text-gray-900">
@@ -119,9 +92,9 @@ const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`
         </h2>
         <CopyLinkButton anchor="nivaer" label="Nivåer i ämnet" class="flex-shrink-0" />
       </div>
-      <div id="related-courses-content" class="section-content p-6 pt-0" data-section="related-courses">
+      <div id="related-courses-content" class="section-content p-6 pt-0">
         <div class="space-y-6">
-          {(subject.data as SubjectData).courses.map(relatedCourse => (
+          {subject.data.courses.map(relatedCourse => (
             <div class="flex items-baseline gap-4">
               {relatedCourse.code === course.code ? (
                 <h3 class="text-lg font-medium text-gray-600" aria-current="page">
@@ -129,7 +102,7 @@ const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`
                 </h3>
               ) : (
                 <a 
-                  href={`/gy25/${(subject.data as SubjectData).code.toLowerCase()}/${relatedCourse.code.toLowerCase()}/`}
+                  href={`/gy25/${subject.data.code.toLowerCase()}/${relatedCourse.code.toLowerCase()}/`}
                   class="group"
                 >
                   <h3 class="text-lg font-medium text-gray-900 group-hover:text-blue-600">
