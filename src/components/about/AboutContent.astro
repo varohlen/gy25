@@ -9,9 +9,7 @@ const fetchReport = loadFetchReport();
 const apiVersion = fetchReport?.apiMetadata?.apiVersion ?? "okänd";
 
 function formatDateOrUnknown(value?: string | null) {
-    if (!value) return "okänd";
-    const formatted = toSvDate(value);
-    return formatted.toLowerCase() === "invalid date" ? "okänd" : formatted;
+    return value ? toSvDate(value) : "okänd";
 }
 
 const apiReleased = formatDateOrUnknown(fetchReport?.apiMetadata?.apiReleased);

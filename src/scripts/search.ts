@@ -5,7 +5,7 @@
  * - #search-input: sökfältet
  * - #search-status: role="status"-region för antal träffar
  * - #no-results: meddelande när inget matchar
- * - [data-search] / [data-searchable]: sökbara element med söktext
+ * - [data-search]: sökbara element med söktext
  * - [data-search-group="X"]: elementet hör till grupp X
  * - [data-search-heading="X"]: gruppens rubrik, som visas om något element i X syns
  */
@@ -74,12 +74,10 @@ export function initSearch(): void {
 
   const status = document.getElementById('search-status');
   const noResults = document.getElementById('no-results');
-  const items = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-search], [data-searchable]'),
-  ).map((element) => ({
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-search]')).map((element) => ({
     element,
     group: element.dataset.searchGroup,
-    haystack: buildHaystack(element.dataset.search ?? element.dataset.searchable ?? ''),
+    haystack: buildHaystack(element.dataset.search ?? ''),
   }));
   const headings = Array.from(document.querySelectorAll<HTMLElement>('[data-search-heading]'));
 

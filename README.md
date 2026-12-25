@@ -6,7 +6,7 @@ Produktionsdomän: [https://gy25.se](https://gy25.se)
 
 README riktar sig främst till dig som vill köra projektet lokalt, förstå dataflödet eller bidra med förbättringar.
 
-## Nuläge (februari 2026)
+## Nuläge
 
 - Primärt fokus: GY25 (ämnen och nivåer).
 - Extra vy finns för GY11 (relevant under övergångsperioden).

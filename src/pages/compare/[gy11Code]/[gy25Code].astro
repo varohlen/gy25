@@ -134,7 +134,7 @@ const pageDescription = subjects
             <div class="grid md:grid-cols-2 gap-8">
               <div>
                 <h2 class="text-lg font-medium text-blue-600 mb-4">{section.title}</h2>
-                <div class={section.id === 'grade_requirements' ? undefined : 'prose prose-blue max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4'}>
+                <div class={section.id === 'grade_requirements' ? undefined : 'prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4'}>
                   {section.id === 'basic' ? (
                     <div class="space-y-4">
                       <p><strong>Poäng:</strong> {courses.gy11.points}</p>
@@ -143,13 +143,13 @@ const pageDescription = subjects
                       )}
                     </div>
                   ) : section.id === 'central_content' ? (
-                    <div class="prose prose-blue max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4">
+                    <div class="prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4">
                       <div set:html={safeHtml(courses.gy11.centralContent?.text)} />
                     </div>
                   ) : (
                     <div class="space-y-4" data-grade-view>
                       <GradeViewToggle label="Visa betygskriterier i GY11 som" />
-                      <div class="view-content prose prose-blue max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4" data-view="list">
+                      <div class="view-content prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4" data-view="list">
                         {courses.gy11.knowledgeRequirements?.map((req) => (
                           <div set:html={safeHtml(req.text)} />
                         ))}
@@ -163,7 +163,7 @@ const pageDescription = subjects
               </div>
               <div>
                 <h2 class="text-lg font-medium text-emerald-600 mb-4">{section.title}</h2>
-                <div class={section.id === 'grade_requirements' ? undefined : 'prose prose-emerald max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4'}>
+                <div class={section.id === 'grade_requirements' ? undefined : 'prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4'}>
                   {section.id === 'basic' ? (
                     <div class="space-y-4">
                       <p><strong>Poäng:</strong> {courses.gy25.points}</p>
@@ -172,13 +172,13 @@ const pageDescription = subjects
                       )}
                     </div>
                   ) : section.id === 'central_content' ? (
-                    <div class="prose prose-emerald max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4">
+                    <div class="prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4">
                       <div set:html={safeHtml(courses.gy25.centralContent?.text)} />
                     </div>
                   ) : (
                     <div class="space-y-4" data-grade-view>
                       <GradeViewToggle label="Visa betygskriterier i GY25 som" />
-                      <div class="view-content prose prose-emerald max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4" data-view="list">
+                      <div class="view-content prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4" data-view="list">
                         {courses.gy25.knowledgeRequirements?.map((req) => (
                           <div set:html={safeHtml(req.text)} />
                         ))}
