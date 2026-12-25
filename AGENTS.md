@@ -113,7 +113,8 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - `/compare/*` renderas av Astro i Workern. Allt annat är filer i `dist/client/`.
 - Jämförelsesidan hämtar bara de två ämnen, eller den kurs och nivå, som jämförs, från `/compare-data/<version>/<kod>.json`.
   Använd inte `getCollection` på en sida med `prerender = false`: då följer alla ämnen (16 MB) med i Workern och läses in
-  vid första visningen. Filerna är interna och länkas inte från sajten.
+  vid första visningen. Bygget stoppas om Workern blir större än 2 MB, se `astro.config.mjs`. Filerna är interna och
+  länkas inte från sajten.
 - `pnpm build` bygger in `worker/` och `wrangler.jsonc` i `dist/server/`. Wrangler läser den byggda versionen, så bygg om efter
   ändringar i dem.
 - `@astrojs/cloudflare` ligger kvar på version 14. Version 15 ersätter `wrangler.jsonc` och Wrangler med `cloudflare.config.ts` och `cf`.

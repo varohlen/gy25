@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import ts from "typescript";
 import { comparisonDataPath, comparisonItems, type ComparisonCourse } from "../../src/utils/comparison-data";
 
 type Subjects = Parameters<typeof comparisonItems>[0];
@@ -76,66 +75,12 @@ test("varje ämne, kurs och nivå i läroplansdatan får en post", () => {
   }
 });
 
-/** Det en fil läser in när Workern startar. Typer och grenen för `pnpm dev` räknas inte, de följer inte med i bygget. */
-function importsOf(file: string): string[] {
-  const text = readFileSync(file, "utf8");
-  // I en Astro-fil körs koden mellan strecken i Workern. Skript längre ner körs i webbläsaren.
-  const code = file.endsWith(".astro") ? (text.match(/^\s*---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "") : text;
-  const names: string[] = [];
-  const add = (node?: ts.Node) => {
-    if (node && ts.isStringLiteralLike(node)) names.push(node.text);
-    else if (node && ts.isArrayLiteralExpression(node)) node.elements.forEach(add);
-  };
-  const visit = (node: ts.Node): void => {
-    if (ts.isIfStatement(node) && node.expression.getText() === "import.meta.env.DEV") {
-      if (node.elseStatement) visit(node.elseStatement);
-      return;
-    }
-    if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) add(node.moduleSpecifier);
-    if (ts.isExportDeclaration(node) && !node.isTypeOnly) add(node.moduleSpecifier);
-    if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText() === "import.meta.glob")) {
-      add(node.arguments[0]);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
-  return names;
-}
-
-/** Filen som en import pekar på, eller null om det är ett paket. */
-function resolveImport(from: string, name: string): string | null {
-  const relative = name.startsWith(".");
-  const alias = name.startsWith("@/");
-  const target = relative ? path.resolve(path.dirname(from), name) : path.resolve(alias ? name.replace("@", "src") : name);
-  const found = [target, ...["ts", "js", "mjs"].map((ext) => `${target}.${ext}`), path.join(target, "index.ts")]
-    .find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
-  assert.ok(found || !(relative || alias), `Hittar inte ${name} från ${from}`);
-  return found ?? null;
-}
-
-test("sidor som renderas i Workern läser inte in alla ämnen, inte heller via en komponent", () => {
-  const rendered = readdirSync("src/pages", { recursive: true, encoding: "utf8" })
+test("sidor som renderas i Workern läser inte in alla ämnen", () => {
+  const pages = path.join(process.cwd(), "src/pages");
+  const rendered = readdirSync(pages, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.(astro|ts)$/.test(file))
-    .map((file) => path.resolve("src/pages", file))
-    .filter((file) => /prerender\s*=\s*false/.test(readFileSync(file, "utf8")));
+    .map((file) => ({ file, source: readFileSync(path.join(pages, file), "utf8") }))
+    .filter(({ source }) => /prerender\s*=\s*false/.test(source));
   assert.ok(rendered.length > 0);
-
-  // Vägen dit skrivs ut i felet, så att det syns vilken import som ska bort.
-  const queue = [...rendered, path.resolve("src/middleware.ts"), path.resolve("worker/index.ts")].map((file) => [file]);
-  const seen = new Set<string>();
-  while (queue.length > 0) {
-    const chain = queue.pop()!;
-    const file = chain.at(-1)!;
-    if (seen.has(file)) continue;
-    seen.add(file);
-    for (const name of importsOf(file)) {
-      const route = [...chain.map((step) => path.relative("", step)), name].join(" → ");
-      // Ämnena kommer från astro:content eller direkt från filerna i src/content/.
-      assert.doesNotMatch(name, /^astro:content$|(^|\/)content\//, route);
-      if (name.includes("*")) continue;
-      const found = resolveImport(file, name.replace(/\?.*$/, ""));
-      if (found && !name.includes("?") && /\.(astro|ts|js|mjs)$/.test(found)) queue.push([...chain, found]);
-    }
-  }
-  assert.ok(seen.has(path.resolve("src/utils/load-comparison-item.ts")), "importerna ska följas");
+  for (const { file, source } of rendered) assert.doesNotMatch(source, /from ['"]astro:content['"]/, file);
 });
