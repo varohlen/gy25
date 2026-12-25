@@ -6,7 +6,7 @@ import sitemap from '@astrojs/sitemap';
 
 /**
  * Stoppar bygget om Workern har fått med läroplansdatan. Då läses alla ämnen in vid första visningen
- * av en jämförelse. Workern är 0,5 MB, och minst 10 MB om bara GY11 eller GY25 följer med.
+ * av en jämförelse. Workern är 0,5 MB, och minst 7 MB om bara GY11 eller GY25 följer med.
  */
 const MAX_WORKER_MB = 2;
 /** @type {URL} */
