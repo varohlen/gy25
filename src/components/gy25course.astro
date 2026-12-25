@@ -1,6 +1,5 @@
 ---
 import { safeHtml } from '../utils/sanitize-html';
-import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import GradeRequirements from './gradereq.astro';
 import SectionToggles from './SectionToggles.astro';
@@ -39,8 +38,6 @@ interface SubjectData {
 }
 
 const { course, subject } = Astro.props;
-const relatedCourses = (subject.data as SubjectData).courses?.filter(c => c.code !== course.code) || [];
-
 
 // Many levels have an empty description ("<p></p>"); only show it when it has text
 const hasDescription = (course.description ?? '').replace(/<[^>]*>|&nbsp;|\s/g, '') !== '';
@@ -114,13 +111,13 @@ const subjectHref = `/gy25/${(subject.data as SubjectData).code.toLowerCase()}/`
             aria-expanded="true"
             aria-controls="related-courses-content"
           >
-            <span>Fler nivåer i ämnet</span>
+            <span>Nivåer i ämnet</span>
             <svg aria-hidden="true" class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </button>
         </h2>
-        <CopyLinkButton anchor="nivaer" label="Fler nivåer i ämnet" class="flex-shrink-0" />
+        <CopyLinkButton anchor="nivaer" label="Nivåer i ämnet" class="flex-shrink-0" />
       </div>
       <div id="related-courses-content" class="section-content p-6 pt-0" data-section="related-courses">
         <div class="space-y-6">

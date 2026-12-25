@@ -26,6 +26,8 @@ const { anchor, label, class: className = '' } = Astro.props;
 </button>
 
 <script>
+  import { hashTargetId } from '../scripts/open-hash-target';
+
   const COPIED_MS = 2000;
 
   function getStatusRegion(): HTMLElement {
@@ -91,7 +93,7 @@ const { anchor, label, class: className = '' } = Astro.props;
   }
 
   function openHashTarget() {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = hashTargetId(window.location.hash);
     if (!id) return;
     const target = document.getElementById(id);
     if (!target) return;

@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-24",
+  "title": "Småfel rättade",
+  "category": "Funktion",
+  "summary": "Några små fel på nivåsidorna, i jämförelsen och i sökmotorernas beskrivningar är rättade.",
+  "details": [
+    "Listan på nivåsidorna heter \"Nivåer i ämnet\". Förut stod det \"Fler nivåer i ämnet\", också när ämnet bara har en nivå.",
+    "När du väljer ett ämne att jämföra står det \"1 kurs\" och \"1 nivå\", inte \"1 kurser\" och \"1 nivåer\".",
+    "Beskrivningen av VVS – installation i sökmotorer har kvar sina å, ä och ö.",
+    "Skärmläsare läser översikten över ämnets nivåer som en lista."
+  ]
+}
