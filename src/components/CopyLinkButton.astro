@@ -62,8 +62,6 @@ const { anchor, label, class: className = '' } = Astro.props;
 
   function initCopyButtons() {
     document.querySelectorAll<HTMLButtonElement>('.copy-link-button').forEach((button) => {
-      if (button.dataset.copyReady) return;
-      button.dataset.copyReady = 'true';
       button.addEventListener('click', async (event) => {
         event.stopPropagation();
         const anchor = button.dataset.copyAnchor;
@@ -111,25 +109,18 @@ const { anchor, label, class: className = '' } = Astro.props;
       const visible = target.offsetParent !== null ? target : (sections.at(-1) as HTMLElement | undefined);
       visible?.scrollIntoView({ block: 'start' });
     };
-    requestAnimationFrame(scroll);
-    // Vänta in layouten efter att sektionerna har öppnats.
-    window.setTimeout(scroll, 350);
+    // Vänta till nästa bildruta, så att betygsvyn (lista eller tabell) är vald.
+    requestAnimationFrame(() => {
+      scroll();
+      const position = window.scrollY;
+      // Sent laddade typsnitt kan flytta målet. Rätta det, men inte om besökaren har scrollat.
+      document.fonts.ready.then(() => {
+        if (window.scrollY === position) scroll();
+      });
+    });
   }
 
-  let initialized = false;
-  function init() {
-    if (initialized) return;
-    initialized = true;
-    initCopyButtons();
-    // Komponenternas växlingsknappar kopplas i DOMContentLoaded; vänta in dem.
-    window.setTimeout(openHashTarget, 0);
-  }
-
-  if (document.readyState === 'complete') {
-    init();
-  } else {
-    document.addEventListener('DOMContentLoaded', init);
-    window.addEventListener('load', init);
-  }
+  initCopyButtons();
+  document.addEventListener('DOMContentLoaded', openHashTarget);
   window.addEventListener('hashchange', openHashTarget);
 </script>
