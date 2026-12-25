@@ -11,7 +11,7 @@
  * Cloudflare och i Node (testerna).
  */
 
-/** Formatets version. Höj den bara om fältens ordning eller betydelse ändras. Panelen läser den. */
+/** Formatets version. Höj den bara om fältens ordning eller betydelse ändras. Sparas i varje rad. Panelen läser den inte än. */
 export const FORMAT = 1;
 
 /** Det enda vi använder av Workers Analytics Engine. Skrivs ut här så att modulen inte behöver Cloudflares typer. */
@@ -74,10 +74,16 @@ export function datapunkt(rad: Rad): { indexes: string[]; blobs: string[]; doubl
 /** Längsta sökväg som sparas. Längre sökvägar kortas. */
 const MAX_SOKVAG = 200;
 
+/**
+ * Där frågedelen eller fragmentet börjar. Också när tecknet är kodat (`%3F`, `%23`), en eller flera gånger (`%253F`):
+ * ett mejlprogram kan koda om en länk, och då får det som står efter inte sparas som en del av sökvägen.
+ */
+const FRAGEDEL = /[?#]|%(?:25)*(?:3f|23)/i;
+
 /** Sökvägen utan frågedel och fragment, kortad och utan avslutande snedstreck. Ogiltigt blir `null`. */
 export function rensaSokvag(sokvag: string): string | null {
 	if (typeof sokvag !== 'string' || !sokvag.startsWith('/') || sokvag.startsWith('//')) return null;
-	let s = sokvag.split(/[?#]/, 1)[0];
+	let s = sokvag.split(FRAGEDEL, 1)[0];
 	try {
 		s = decodeURIComponent(s);
 	} catch {
@@ -182,11 +188,15 @@ function doman(url: string | null): string | null {
 	}
 }
 
+/** True om värdnamnet är en IP-adress. `URL` skriver alltid IPv4 med fyra tal och IPv6 inom hakparenteser. */
+const arIp = (vard: string): boolean => vard.startsWith('[') || /^\d+(?:\.\d+){3}$/.test(vard);
+
 /**
  * Är sidladdningen en ingång utifrån, och i så fall varifrån?
  *
  * `Sec-Fetch-Site` avgör när den finns: `none` är en adress som skrevs in eller ett bokmärke, `cross-site` och
  * `same-site` en länk från en annan sajt (`same-site` är en annan underdomän). Annars jämförs referensen med sajtens domän.
+ * En IP-adress sparas aldrig som källa. En sådan ingång blir `direkt`.
  */
 export function ingang(request: Request): { ingang: 0 | 1; kalla: string } {
 	const egen = doman(request.url);
@@ -194,7 +204,7 @@ export function ingang(request: Request): { ingang: 0 | 1; kalla: string } {
 	const plats = request.headers.get('sec-fetch-site');
 	const utifran = plats ? plats !== 'same-origin' : ref !== egen;
 	if (!utifran) return { ingang: 0, kalla: '' };
-	if (!ref || ref === egen) return { ingang: 1, kalla: 'direkt' };
+	if (!ref || ref === egen || arIp(ref)) return { ingang: 1, kalla: 'direkt' };
 	return { ingang: 1, kalla: ref };
 }
 
@@ -217,17 +227,28 @@ function forhand(request: Request): boolean {
 }
 
 /**
+ * True om svaret är en HTML-sida som visas. 304 betyder att webbläsaren visar sin sparade kopia. Ett sådant svar får
+ * sakna `Content-Type`, och då avgör adressen: en filändelse som inte är `.html` är ingen sida.
+ */
+function arSida(svar: Response, sokvag: string): boolean {
+	if (svar.status !== 200 && svar.status !== 304) return false;
+	const typ = svar.headers.get('content-type');
+	if (typ || svar.status === 200) return (typ ?? '').includes('text/html');
+	return !/\.(?!html?$)[a-z0-9]{1,8}$/i.test(sokvag);
+}
+
+/**
  * Raden för ett svar på en sidladdning, eller `null` om svaret inte är en HTML-sida som en människa bad om.
  * Räknas bara: GET, `Sec-Fetch-Dest: document` (eller inget sådant huvud och `Accept: text/html`), status 200
- * och `Content-Type: text/html`. En service worker som hämtar sidan för att cacha den räknas alltså inte.
+ * med `Content-Type: text/html`, eller status 304 (`arSida`). En service worker som hämtar sidan för att cacha den räknas alltså inte.
  */
 export function sidrad(request: Request, svar: Response, sajt: string): Rad | null {
-	if (request.method !== 'GET' || svar.status !== 200) return null;
-	if (!(svar.headers.get('content-type') ?? '').includes('text/html')) return null;
+	const { pathname } = new URL(request.url);
+	if (request.method !== 'GET' || !arSida(svar, pathname)) return null;
 	const mal = request.headers.get('sec-fetch-dest');
 	if (mal ? mal !== 'document' : !(request.headers.get('accept') ?? '').includes('text/html')) return null;
 	if (forhand(request)) return null;
-	const sokvag = rensaSokvag(new URL(request.url).pathname);
+	const sokvag = rensaSokvag(pathname);
 	if (!sokvag) return null;
 	return { sajt, typ: 'sida', signal: 'server', sokvag, handelse: '', ...ingang(request), ...grund(request) };
 }
@@ -292,6 +313,14 @@ async function lasKropp(request: Request): Promise<unknown> {
 	}
 }
 
+/**
+ * Raden för en händelse som servern själv har sett, till exempel dagens första anrop från en inloggad. Till skillnad från
+ * `signalrad` spelar det ingen roll varifrån anropet kom: återkomsten från en inloggning hos Google är `cross-site`.
+ */
+export function handelserad(request: Request, sajt: string, namn: string): Rad {
+	return { sajt, typ: 'handelse', signal: 'klient', sokvag: '', handelse: namn, ingang: 0, kalla: '', ...grund(request) };
+}
+
 /** Raden för en signal, eller `null` om den inte ska räknas. Ren funktion, så att den går att testa. */
 export function signalrad(request: Request, kropp: unknown, sajt: string, handelser: readonly string[], typ: Typ): Rad | null {
 	// Bara från sajten själv. En annan sajt kan inte fylla på räknaren.
@@ -308,5 +337,5 @@ export function signalrad(request: Request, kropp: unknown, sajt: string, handel
 	}
 	const namn = typeof k.h === 'string' ? k.h : '';
 	if (!handelser.includes(namn)) return null;
-	return { sajt, typ, signal: 'klient', sokvag: '', handelse: namn, ingang: 0, kalla: '', ...grund(request) };
+	return handelserad(request, sajt, namn);
 }
