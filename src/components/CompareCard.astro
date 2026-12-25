@@ -1,0 +1,37 @@
+---
+/** Ett valbart kort i jämförelseväljaren. Skriptet i CompareLayout läser data-attributen. */
+interface Props {
+  version: 'gy11' | 'gy25';
+  code: string;
+  name: string;
+  /** Poäng på en kurs eller nivå. */
+  points?: string;
+  /** Antal kurser eller nivåer i ett ämne. */
+  count?: number;
+  /** Texten i rutan längst ner. Utan text visas ingen ruta. */
+  badge?: string;
+}
+
+const { version, code, name, points, count, badge } = Astro.props;
+---
+
+<button
+  type="button"
+  class={`compare-card list-card ${version}-card`}
+  aria-pressed="false"
+  data-compare-card
+  data-version={version}
+  data-search={`${name} ${code}`.toLowerCase()}
+  data-code={code}
+  data-name={name}
+  data-points={points}
+  data-count={count}
+>
+  <span class="block font-medium text-lg">{name}</span>
+  <span class="block text-gray-500">{code}</span>
+  {badge && (
+    <span class="mt-2 inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-white">
+      {badge}
+    </span>
+  )}
+</button>

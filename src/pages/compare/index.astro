@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import CompareCard from '../../components/CompareCard.astro';
 import CompareLayout from '../../layouts/CompareLayout.astro';
 import { pluralize } from '../../utils/plural';
 
@@ -21,29 +22,9 @@ gy25Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE') || a
     <div>
       <h2 class="text-2xl font-bold mb-4 text-blue-700">GY11 Ämnen</h2>
       <div class="flex flex-col gap-4">
-        {gy11Subjects.map(subject => {
-          const searchTerms = `${subject.data.name} ${subject.data.code}`.toLowerCase();
-          const courseCount = subject.data.courses?.length || 0;
-          return (
-            <button
-              type="button"
-              class="compare-card list-card gy11-card"
-              aria-pressed="false"
-              data-compare-card
-              data-version="gy11"
-              data-search={searchTerms}
-              data-code={subject.data.code}
-              data-name={subject.data.name}
-              data-count={courseCount}
-            >
-              <span class="block font-medium text-lg">{subject.data.name}</span>
-              <span class="block text-gray-500">{subject.data.code}</span>
-              <span class="mt-2 inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-white">
-                {pluralize(courseCount, 'kurs')}
-              </span>
-            </button>
-          );
-        })}
+        {gy11Subjects.map(({ data: { code, name, courses = [] } }) => (
+          <CompareCard version="gy11" code={code} name={name} count={courses.length} badge={pluralize(courses.length, 'kurs')} />
+        ))}
       </div>
     </div>
 
@@ -51,29 +32,9 @@ gy25Subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE') || a
     <div>
       <h2 class="text-2xl font-bold mb-4 text-emerald-700">GY25 Ämnen</h2>
       <div class="flex flex-col gap-4">
-        {gy25Subjects.map(subject => {
-          const searchTerms = `${subject.data.name} ${subject.data.code}`.toLowerCase();
-          const levelCount = subject.data.courses?.length || 0;
-          return (
-            <button
-              type="button"
-              class="compare-card list-card gy25-card"
-              aria-pressed="false"
-              data-compare-card
-              data-version="gy25"
-              data-search={searchTerms}
-              data-code={subject.data.code}
-              data-name={subject.data.name}
-              data-count={levelCount}
-            >
-              <span class="block font-medium text-lg">{subject.data.name}</span>
-              <span class="block text-gray-500">{subject.data.code}</span>
-              <span class="mt-2 inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-white">
-                {pluralize(levelCount, 'nivå')}
-              </span>
-            </button>
-          );
-        })}
+        {gy25Subjects.map(({ data: { code, name, courses = [] } }) => (
+          <CompareCard version="gy25" code={code} name={name} count={courses.length} badge={pluralize(courses.length, 'nivå')} />
+        ))}
       </div>
     </div>
   </div>
