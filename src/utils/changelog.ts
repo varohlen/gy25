@@ -93,7 +93,7 @@ export type FetchHistoryEntry = {
   >;
 };
 
-type FetchHistoryFile = {
+export type FetchHistoryFile = {
   schemaVersion: 1;
   entries: FetchHistoryEntry[];
 };

@@ -20,7 +20,7 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseArgs } from 'util';
-import type { FetchHistoryEntry, VersionKey } from '../src/utils/changelog';
+import type { FetchHistoryEntry, FetchHistoryFile, VersionKey } from '../src/utils/changelog';
 import { archivePreviousChangeImpactReport } from './lib/change-report-history';
 import { findContentLosses } from './lib/content-loss';
 import {
@@ -62,22 +62,11 @@ const SKIP = toCodes(ARGS.skip);
 const REMOVAL_LIMIT_MIN = 5;
 const REMOVAL_LIMIT_SHARE = 0.02;
 
-interface APIMetadata {
-  apiVersion: string;
-  apiReleased: string;
-  apiStatus: string;
-}
+type APIMetadata = FetchHistoryEntry['apiMetadata'];
 
-interface VersionState {
+interface FetchState extends APIMetadata {
   updatedAt: string;
-}
-
-interface FetchState {
-  apiVersion: string;
-  apiReleased: string;
-  apiStatus: string;
-  updatedAt: string;
-  versions: Record<VersionKey, VersionState>;
+  versions: Record<VersionKey, { updatedAt: string }>;
 }
 
 interface VersionReport {
@@ -101,28 +90,9 @@ interface FetchReport {
   hadChanges: boolean;
 }
 
-interface HistoryVersionEntry {
-  subjectCount: number;
-  fetchedCount: number;
-  removedCount: number;
-  unchangedCount: number;
-  addedCodes: string[];
-  removedCodes: string[];
-  changedCodes: string[];
-}
-
-interface FetchHistoryFile {
-  schemaVersion: 1;
-  entries: FetchHistoryEntry[];
-}
-
-async function ensureDirectoryExists(dir: string) {
-  await fs.mkdir(dir, { recursive: true });
-}
-
 async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
   const tmpPath = `${filePath}.tmp`;
-  await ensureDirectoryExists(path.dirname(filePath));
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(tmpPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
   await fs.rename(tmpPath, filePath);
 }
@@ -168,41 +138,6 @@ function sanitizeSubjectHtml(subject: Record<string, unknown>): Record<string, u
   return copy;
 }
 
-async function saveSubject(version: VersionKey, subject: Record<string, unknown>, now: string): Promise<void> {
-  const code = String(subject.code || '').trim();
-  if (!code) {
-    throw new Error(`Cannot save ${version} subject without code`);
-  }
-
-  const filePath = path.join(CONTENT_DIR, `${version}-subjects`, `${code}.json`);
-  const content = {
-    ...subject,
-    version,
-    lastUpdated: now,
-  };
-
-  await writeJsonAtomic(filePath, content);
-}
-
-async function removeSubjectFile(filePath: string): Promise<void> {
-  await fs.unlink(filePath);
-}
-
-function createVersionReport(version: VersionKey): VersionReport {
-  return {
-    version,
-    status: 'ok',
-    subjectCount: 0,
-    toFetchCount: 0,
-    fetchedCount: 0,
-    removedCount: 0,
-    unchangedCount: 0,
-    addedCodes: [],
-    removedCodes: [],
-    changedCodes: [],
-  };
-}
-
 function extractAPIMetadata(response: Partial<APIMetadata>): APIMetadata {
   const missing = (['apiVersion', 'apiReleased', 'apiStatus'] as const).filter(field => !isNonEmptyString(response[field]));
   if (missing.length > 0) {
@@ -230,11 +165,7 @@ async function processVersion(
   // Writes and removes the files. Called only after every version has been fetched successfully.
   apply: () => Promise<void>;
 }> {
-  const report = createVersionReport(version);
-
   const { subjects: liveSubjects } = knownList ?? (await fetchSubjectList(version));
-
-  report.subjectCount = liveSubjects.length;
 
   const localSubjects = await loadLocalSubjects(version);
   const diff = diffSubjects(liveSubjects, localSubjects);
@@ -251,13 +182,6 @@ async function processVersion(
         `(limit ${removalLimit}). Verify the API response and rerun with --allow-removals if the removals are expected.`,
     );
   }
-
-  report.toFetchCount = toFetch.length;
-  report.removedCount = toRemove.length;
-  report.unchangedCount = liveSubjects.length - toFetch.length;
-  report.addedCodes = added.map(subject => subject.code).sort();
-  report.changedCodes = changed.map(subject => subject.code).sort();
-  report.removedCodes = toRemove.map(entry => entry.code).sort();
 
   const fetchedSubjects: Array<{ code: string; detail: Record<string, unknown> }> = [];
   const losses: string[] = [];
@@ -286,21 +210,28 @@ async function processVersion(
   }
 
   const apply = async () => {
-    for (const entry of fetchedSubjects) {
-      await saveSubject(version, entry.detail, now);
-      report.fetchedCount += 1;
+    for (const { code, detail } of fetchedSubjects) {
+      await writeJsonAtomic(path.join(CONTENT_DIR, `${version}-subjects`, `${code}.json`), { ...detail, version, lastUpdated: now });
     }
-
     for (const removed of toRemove) {
-      await removeSubjectFile(removed.filePath);
+      await fs.unlink(removed.filePath);
     }
   };
 
-  const hadChanges = toFetch.length > 0 || toRemove.length > 0;
-
   return {
-    report,
-    hadChanges,
+    report: {
+      version,
+      status: 'ok',
+      subjectCount: liveSubjects.length,
+      toFetchCount: toFetch.length,
+      fetchedCount: fetchedSubjects.length,
+      removedCount: toRemove.length,
+      unchangedCount: liveSubjects.length - toFetch.length,
+      addedCodes: added.map(subject => subject.code).sort(),
+      removedCodes: toRemove.map(subject => subject.code).sort(),
+      changedCodes: changed.map(subject => subject.code).sort(),
+    },
+    hadChanges: toFetch.length > 0 || toRemove.length > 0,
     skippedCodes: [...SKIP].filter(code => localSubjects.has(code) || liveSubjects.some(subject => subject.code === code)),
     apply,
   };
@@ -317,18 +248,6 @@ async function loadLastAPIMetadata(): Promise<APIMetadata | null> {
   } catch {
     return null;
   }
-}
-
-async function saveAPIMetadata(metadata: APIMetadata): Promise<void> {
-  await writeJsonAtomic(API_METADATA_PATH, extractAPIMetadata(metadata));
-}
-
-async function saveFetchState(state: FetchState): Promise<void> {
-  await writeJsonAtomic(FETCH_STATE_PATH, state);
-}
-
-async function saveFetchReport(report: FetchReport): Promise<void> {
-  await writeJsonAtomic(FETCH_REPORT_PATH, report);
 }
 
 async function loadFetchState(): Promise<FetchState | null> {
@@ -385,18 +304,15 @@ function createHistoryEntry(params: {
     ? `Diff from previous sync (${fromUpdatedAt} -> ${now})`
     : `Initial resync (${now})`;
 
-  const makeVersionEntry = (version: VersionKey): HistoryVersionEntry => {
-    const report = versionReports[version];
-    return {
-      subjectCount: report.subjectCount,
-      fetchedCount: report.fetchedCount,
-      removedCount: report.removedCount,
-      unchangedCount: report.unchangedCount,
-      addedCodes: report.addedCodes,
-      removedCodes: report.removedCodes,
-      changedCodes: report.changedCodes,
-    };
-  };
+  const makeVersionEntry = (report: VersionReport): FetchHistoryEntry['versions'][VersionKey] => ({
+    subjectCount: report.subjectCount,
+    fetchedCount: report.fetchedCount,
+    removedCount: report.removedCount,
+    unchangedCount: report.unchangedCount,
+    addedCodes: report.addedCodes,
+    removedCodes: report.removedCodes,
+    changedCodes: report.changedCodes,
+  });
 
   return {
     id: `${now}-${randomUUID()}`,
@@ -410,19 +326,10 @@ function createHistoryEntry(params: {
     },
     apiMetadata,
     versions: {
-      gy11: makeVersionEntry('gy11'),
-      gy25: makeVersionEntry('gy25'),
+      gy11: makeVersionEntry(versionReports.gy11),
+      gy25: makeVersionEntry(versionReports.gy25),
     },
   };
-}
-
-async function appendHistoryEntry(entry: FetchHistoryEntry): Promise<void> {
-  const history = await loadHistory();
-  const nextEntries = [entry, ...history.entries.filter(existing => existing.id !== entry.id)];
-  await writeJsonAtomic(CHANGELOG_HISTORY_PATH, {
-    schemaVersion: 1,
-    entries: nextEntries,
-  });
 }
 
 async function main() {
@@ -444,12 +351,6 @@ async function main() {
       console.log(`Current API ${currentMetadata.apiVersion} (${currentMetadata.apiReleased})`);
     }
 
-    const versionReports: Record<VersionKey, VersionReport> = {
-      gy11: createVersionReport('gy11'),
-      gy25: createVersionReport('gy25'),
-    };
-
-    let hadChanges = false;
     let hadErrors = false;
 
     // Fetch both versions before writing anything. A partial write (GY11 written, GY25 failed)
@@ -459,9 +360,7 @@ async function main() {
     for (const version of ['gy11', 'gy25'] as VersionKey[]) {
       console.log(`\nProcessing ${version.toUpperCase()}...`);
       try {
-        const result = await processVersion(version, now, version === 'gy11' ? gy11List : undefined);
-        versionReports[version] = result.report;
-        prepared.push(result);
+        prepared.push(await processVersion(version, now, version === 'gy11' ? gy11List : undefined));
       } catch (error) {
         hadErrors = true;
         console.error(`${version.toUpperCase()} failed:`, error);
@@ -482,7 +381,6 @@ async function main() {
 
     for (const result of prepared) {
       await result.apply();
-      hadChanges = hadChanges || result.hadChanges;
       console.log(
         `${result.report.version.toUpperCase()}: ${result.report.fetchedCount} fetched, ${result.report.removedCount} removed, ${result.report.unchangedCount} unchanged`,
       );
@@ -491,6 +389,8 @@ async function main() {
       console.log(`Skipped, local version kept: ${[...SKIP].join(', ')}`);
     }
 
+    const versionReports = { gy11: prepared[0].report, gy25: prepared[1].report };
+    const hadChanges = prepared.some(result => result.hadChanges);
     const report: FetchReport = {
       generatedAt: now,
       apiMetadata: currentMetadata,
@@ -498,30 +398,20 @@ async function main() {
       versions: versionReports,
       hadChanges,
     };
-
-    await saveAPIMetadata(currentMetadata);
-    await saveFetchReport(report);
-
     const state: FetchState = {
-      apiVersion: currentMetadata.apiVersion,
-      apiReleased: currentMetadata.apiReleased,
-      apiStatus: currentMetadata.apiStatus,
+      ...currentMetadata,
       updatedAt: now,
       versions: { gy11: { updatedAt: now }, gy25: { updatedAt: now } },
     };
-    await saveFetchState(state);
+
+    await writeJsonAtomic(API_METADATA_PATH, currentMetadata);
+    await writeJsonAtomic(FETCH_REPORT_PATH, report);
+    await writeJsonAtomic(FETCH_STATE_PATH, state);
 
     if (hadChanges) {
-      const historyEntry = createHistoryEntry({
-        now,
-        previousState,
-        apiMetadata: currentMetadata,
-        versionReports,
-      });
-      await appendHistoryEntry(historyEntry);
-    }
-
-    if (hadChanges) {
+      const entry = createHistoryEntry({ now, previousState, apiMetadata: currentMetadata, versionReports });
+      const history = await loadHistory();
+      await writeJsonAtomic(CHANGELOG_HISTORY_PATH, { schemaVersion: 1, entries: [entry, ...history.entries] });
       console.log('\nCompleted with content changes.');
     } else {
       console.log('\nNo content changes detected.');
