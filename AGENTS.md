@@ -52,7 +52,7 @@ src/
 ├── pages/andringar/             Innehålls- och webbplatschangelog
 ├── pages/compare-data/          Underlag för jämförelserna, en JSON-fil per kod
 ├── components/                 Ämnes-/kursvyer och jämförelsekomponenter
-├── layouts/                    Gemensamma och versionsspecifika layouter
+├── layouts/                    Sidramar: hela sajten, listsidorna och jämförelseväljaren
 ├── content.config.ts           Scheman för collections
 ├── content/{gy25-subjects,gy11-subjects}/  Hämtad läroplansdata
 ├── content/metadata/            API-version och status
