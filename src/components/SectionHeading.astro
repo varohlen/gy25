@@ -1,0 +1,34 @@
+---
+/**
+ * Rubriken i en sektion som går att fälla ihop: knapp med pil, och en knapp som kopierar länken.
+ * Sidan behöver också SectionToggles.astro, som gör att knappen fungerar.
+ */
+import CopyLinkButton from './CopyLinkButton.astro';
+
+interface Props {
+  title: string;
+  /** Sektionens id, som länken går till (utan #). */
+  anchor: string;
+  /** Id på innehållet som knappen fäller ihop. */
+  contentId: string;
+}
+
+const { title, anchor, contentId } = Astro.props;
+---
+
+<div class="flex items-center gap-2 pr-4">
+  <h2 class="flex-1 min-w-0 text-2xl font-bold text-gray-900">
+    <button
+      type="button"
+      class="section-toggle w-full p-6 pr-2 flex justify-between items-center gap-4 text-left rounded-lg"
+      aria-expanded="true"
+      aria-controls={contentId}
+    >
+      <span>{title}</span>
+      <svg aria-hidden="true" class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  </h2>
+  <CopyLinkButton anchor={anchor} label={title} class="flex-shrink-0" />
+</div>

@@ -5,6 +5,7 @@ import GradeRequirements from './gradereq.astro';
 import SectionToggles from './SectionToggles.astro';
 import { validityText } from '../utils/validity';
 import CopyLinkButton from './CopyLinkButton.astro';
+import SectionHeading from './SectionHeading.astro';
 
 interface Props {
   subject: CollectionEntry<'gy25-subjects'>;
@@ -62,22 +63,7 @@ const { subject } = Astro.props;
   <!-- Section 2: Purpose -->
   {subject.data.purpose && (
     <div id="syfte" data-anchor-section class="scroll-mt-4 bg-white rounded-lg shadow-sm mb-6">
-      <div class="flex items-center gap-2 pr-4">
-        <h2 class="flex-1 min-w-0 text-2xl font-bold text-gray-900">
-          <button 
-            type="button"
-            class="section-toggle w-full p-6 pr-2 flex justify-between items-center gap-4 text-left rounded-lg"
-            aria-expanded="true"
-            aria-controls="purpose-content"
-          >
-            <span>Syfte</span>
-            <svg aria-hidden="true" class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-        </h2>
-        <CopyLinkButton anchor="syfte" label="Syfte" class="flex-shrink-0" />
-      </div>
+      <SectionHeading title="Syfte" anchor="syfte" contentId="purpose-content" />
       <div id="purpose-content" class="section-content p-6 pt-0">
         <div class="prose [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2" set:html={safeHtml(subject.data.purpose?.split('<h3>Nivåer i ämnet')[0] || '')} />
       </div>
@@ -87,22 +73,7 @@ const { subject } = Astro.props;
 <!-- Section 3: Levels -->
 {subject.data.courses && subject.data.courses.length > 0 && (
   <div id="nivaer" data-anchor-section class="scroll-mt-4 bg-white rounded-lg shadow-sm mb-6">
-    <div class="flex items-center gap-2 pr-4">
-      <h2 class="flex-1 min-w-0 text-2xl font-bold text-gray-900">
-        <button 
-          type="button"
-          class="section-toggle w-full p-6 pr-2 flex justify-between items-center gap-4 text-left rounded-lg"
-          aria-expanded="true"
-          aria-controls="courses-content"
-        >
-          <span>Nivåer</span>
-          <svg aria-hidden="true" class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-      </h2>
-      <CopyLinkButton anchor="nivaer" label="Nivåer" class="flex-shrink-0" />
-    </div>
+    <SectionHeading title="Nivåer" anchor="nivaer" contentId="courses-content" />
     <div id="courses-content" class="section-content p-6 pt-0">
       <div class="space-y-6">
         <!-- Section 3.1: Overview -->
