@@ -1,68 +1,74 @@
 ---
+/** Ramen runt listsidorna i GY11 och GY25: rubrik, flikar och sökfält. */
 import Layout from './Layout.astro';
+import GY11LegacyBanner from '../components/GY11LegacyBanner.astro';
 
 interface Props {
+  version: 'gy11' | 'gy25';
+  /** Sidans titel och rubrik. */
   title: string;
   description: string;
   searchPlaceholder: string;
   activeView: 'subjects' | 'courses';
 }
 
-const { title, description, searchPlaceholder, activeView } = Astro.props;
+const { version, title, description, searchPlaceholder, activeView } = Astro.props;
 ---
 
 <Layout title={title} description={description}>
   <div class="max-w-7xl mx-auto px-4 py-12">
     <div class="flex flex-col items-center gap-6 mb-8">
-      <h1 class="text-3xl font-bold text-gray-900 text-center">{activeView === 'subjects' ? 'Ämnen i GY25' : 'Nivåer i GY25'}</h1>
+      <h1 class="text-3xl font-bold text-gray-900 text-center">{title}</h1>
       <nav class="flex gap-4" aria-label="Vy">
-        <a 
-          href="/gy25/"
+        <a
+          href={`/${version}/`}
           aria-current={activeView === 'subjects' ? 'page' : undefined}
           class={`px-4 py-2 rounded-lg transition-colors ${
-            activeView === 'subjects' 
-              ? 'bg-blue-600 text-white' 
+            activeView === 'subjects'
+              ? 'bg-blue-600 text-white'
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           Ämnen
         </a>
-        <a 
-          href="/gy25/courses/"
+        <a
+          href={`/${version}/courses/`}
           aria-current={activeView === 'courses' ? 'page' : undefined}
           class={`px-4 py-2 rounded-lg transition-colors ${
-            activeView === 'courses' 
-              ? 'bg-blue-600 text-white' 
+            activeView === 'courses'
+              ? 'bg-blue-600 text-white'
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          Nivåer
+          {version === 'gy11' ? 'Kurser' : 'Nivåer'}
         </a>
       </nav>
-      
+
       <div class="w-full max-w-xl relative">
         <label for="search-input" class="sr-only">{searchPlaceholder}</label>
-        <input 
-          type="search" 
+        <input
+          type="search"
           id="search-input"
           class="w-full px-4 py-3 text-lg rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
           placeholder={searchPlaceholder}
         />
-        <svg 
-          class="absolute right-4 top-3.5 w-6 h-6 text-gray-400" 
-          fill="none" 
-          stroke="currentColor" 
+        <svg
+          class="absolute right-4 top-3.5 w-6 h-6 text-gray-400"
+          fill="none"
+          stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path 
-            stroke-linecap="round" 
-            stroke-linejoin="round" 
-            stroke-width="2" 
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
           />
         </svg>
       </div>
       <p id="search-status" role="status" class="text-sm text-gray-600 min-h-[1.25rem]"></p>
+
+      {version === 'gy11' && <GY11LegacyBanner />}
     </div>
 
     <div class="space-y-4">

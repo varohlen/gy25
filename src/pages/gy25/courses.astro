@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import GY25Layout from '../../layouts/GY25Layout.astro';
+import ListLayout from '../../layouts/ListLayout.astro';
 import { gy25SubjectBg } from '../../utils/subject-colors';
 import { validityBadge, badgeClasses } from '../../utils/validity';
 
@@ -29,7 +29,8 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
 let currentSubject = '';
 ---
 
-<GY25Layout 
+<ListLayout
+  version="gy25"
   title="Nivåer i GY25"
   description={`Alla ${courses.length} nivåer i GY25 grupperade per ämne, med nivåkod och poäng.`}
   activeView="courses"
@@ -102,4 +103,4 @@ let currentSubject = '';
       })}
     </div>
   </div>
-</GY25Layout>
+</ListLayout>
