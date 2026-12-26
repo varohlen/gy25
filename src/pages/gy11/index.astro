@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import GY11Layout from '../../layouts/GY11Layout.astro';
+import ListLayout from '../../layouts/ListLayout.astro';
 import { gy11SubjectBg } from '../../utils/subject-colors';
 import { pluralize } from '../../utils/plural';
 
@@ -9,7 +9,7 @@ subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
 
 ---
 
-<GY11Layout title="Ämnen i GY11" description={`Alla ${subjects.length} ämnen i GY11 med kurser, syfte och kunskapskrav. GY11 gäller under övergången till GY25.`} activeView="subjects" searchPlaceholder="Sök på ämne eller ämneskod...">
+<ListLayout version="gy11" title="Ämnen i GY11" description={`Alla ${subjects.length} ämnen i GY11 med kurser, syfte och kunskapskrav. GY11 gäller under övergången till GY25.`} activeView="subjects" searchPlaceholder="Sök på ämne eller ämneskod...">
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
     {subjects.map((subject) => {
       const searchTerms = [
@@ -38,4 +38,4 @@ subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
       );
     })}
   </div>
-</GY11Layout>
+</ListLayout>

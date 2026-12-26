@@ -1,7 +1,7 @@
 ---
 import { safeHtml } from '../../utils/sanitize-html';
 import { getCollection } from 'astro:content';
-import GY25Layout from '../../layouts/GY25Layout.astro';
+import ListLayout from '../../layouts/ListLayout.astro';
 import { gy25SubjectBg } from '../../utils/subject-colors';
 import { validityBadge, badgeClasses } from '../../utils/validity';
 import { pluralize } from '../../utils/plural';
@@ -17,7 +17,8 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
 
 ---
 
-<GY25Layout 
+<ListLayout
+  version="gy25"
   title="Ämnen i GY25"
   description={`Alla ${subjects.length} ämnen i GY25 med nivåer, syfte och betygskriterier, hämtade från Skolverkets ämnesplaner.`}
   activeView="subjects"
@@ -146,7 +147,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
       );
     })}
   </div>
-</GY25Layout>
+</ListLayout>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
