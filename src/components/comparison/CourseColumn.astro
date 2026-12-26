@@ -1,0 +1,46 @@
+---
+import { safeHtml } from '../../utils/sanitize-html';
+import type { ComparisonCourse, Version } from '../../utils/comparison-data';
+import GradeTable from '../GradeTable.astro';
+import GradeViewToggle from '../GradeViewToggle.astro';
+
+interface Props {
+  version: Version;
+  /** En GY11-kurs eller en GY25-nivå. */
+  course: ComparisonCourse;
+  section: { id: 'basic' | 'central_content' | 'grade_requirements'; title: string };
+}
+
+const { version, course, section } = Astro.props;
+const versionLabel = version === 'gy11' ? 'GY11' : 'GY25';
+const headingColor = version === 'gy11' ? 'text-blue-600' : 'text-emerald-600';
+const proseClass = 'prose max-w-none [&_p]:mb-6 [&_ul]:list-disc [&_ul]:pl-8 [&_ul]:mb-6 [&_li]:mb-3 [&_li]:pl-2 [&_ul]:pt-4';
+---
+
+<h2 class={`text-lg font-medium ${headingColor} mb-4`}>{section.title}</h2>
+<div class={section.id === 'grade_requirements' ? undefined : proseClass}>
+  {section.id === 'basic' ? (
+    <div class="space-y-4">
+      <p><strong>Poäng:</strong> {course.points}</p>
+      {course.description && (
+        <div set:html={safeHtml(course.description)} />
+      )}
+    </div>
+  ) : section.id === 'central_content' ? (
+    <div class={proseClass}>
+      <div set:html={safeHtml(course.centralContent?.text)} />
+    </div>
+  ) : (
+    <div class="space-y-4" data-grade-view>
+      <GradeViewToggle label={`Visa betygskriterier i ${versionLabel} som`} />
+      <div class={`view-content ${proseClass}`} data-view="list">
+        {course.knowledgeRequirements?.map((req) => (
+          <div set:html={safeHtml(req.text)} />
+        ))}
+      </div>
+      <div class="view-content" data-view="table" style="display: none;">
+        <GradeTable requirements={course.knowledgeRequirements ?? []} title={`Betygskriterier i ${versionLabel}`} />
+      </div>
+    </div>
+  )}
+</div>
