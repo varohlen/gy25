@@ -7,7 +7,7 @@ import GradeViewToggle from './GradeViewToggle.astro';
 interface Props {
   requirements: {
     text: string;
-    gradeStep?: string;
+    gradeStep: string;
   }[];
   title: string;
   /** Ger sektionen och betygsstegen id (#betyg-e osv.). Bara en per sida. */
@@ -16,8 +16,8 @@ interface Props {
 
 const { requirements, title, anchorId } = Astro.props;
 
-const gradeAnchor = (gradeStep?: string) =>
-  gradeStep && ['E', 'C', 'A'].includes(gradeStep) ? `betyg-${gradeStep.toLowerCase()}` : undefined;
+const gradeAnchor = (gradeStep: string) =>
+  ['E', 'C', 'A'].includes(gradeStep) ? `betyg-${gradeStep.toLowerCase()}` : undefined;
 
 // Id för aria-controls. Fast, så att bygget blir detsamma när innehållet är det. Komponenten
 // används en gång per sida.
@@ -46,7 +46,7 @@ const contentId = `${anchorId}-content`;
     </div>
   </div>
 
-  <div id={contentId} class="section-content relative z-10 bg-white" data-section="grade-requirements">
+  <div id={contentId} class="section-content relative z-10 bg-white">
     <!-- List View -->
     <div 
       class="view-content p-6" 
