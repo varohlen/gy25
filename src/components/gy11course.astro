@@ -2,6 +2,7 @@
 import { safeHtml } from '../utils/sanitize-html';
 import type { CollectionEntry } from 'astro:content';
 import GradeRequirements from './gradereq.astro';
+import SectionToggles from './SectionToggles.astro';
 import CopyLinkButton from './CopyLinkButton.astro';
 
 interface KnowledgeRequirement {
@@ -83,3 +84,5 @@ const relatedCourses = subject.data.courses?.filter((c) => c.code !== course.cod
     </section>
   )}
 </div>
+
+<SectionToggles />

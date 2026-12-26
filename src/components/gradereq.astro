@@ -30,7 +30,7 @@ const contentId = `${anchorId}-content`;
     <h2 class="text-2xl font-bold text-gray-900">
       <button
         type="button"
-        class="toggle-button flex items-center gap-2 text-left rounded-md"
+        class="section-toggle flex items-center gap-2 text-left rounded-md"
         aria-expanded="true"
         aria-controls={contentId}
       >
@@ -80,12 +80,9 @@ const contentId = `${anchorId}-content`;
 </section>
 
 <style>
-  .toggle-button svg {
+  /* Pilen är gråare än i de andra sektionerna. Själva fäll-ihop-knappen sköts av SectionToggles.astro. */
+  .section-toggle svg {
     @apply text-gray-600 transition-transform;
-  }
-  
-  .toggle-button[aria-expanded="true"] svg {
-    @apply rotate-180;
   }
 </style>
 
@@ -102,15 +99,6 @@ const contentId = `${anchorId}-content`;
         history.replaceState(history.state, '', url);
       });
       if (new URLSearchParams(window.location.search).get('vy') === 'tabell') show('table');
-
-      // Fäll ihop/ut: hidden tar bort innehållet ur tabbordningen
-      const toggleButton = root.querySelector<HTMLButtonElement>('.toggle-button');
-      toggleButton?.addEventListener('click', () => {
-        const isExpanded = toggleButton.getAttribute('aria-expanded') === 'true';
-        toggleButton.setAttribute('aria-expanded', String(!isExpanded));
-        const section = document.getElementById(toggleButton.getAttribute('aria-controls') ?? '');
-        if (section) section.hidden = isExpanded;
-      });
     });
   });
 </script>

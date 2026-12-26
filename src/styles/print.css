@@ -36,7 +36,6 @@
   /* Kontroller som inte gör något på papper */
   .view-toggle,
   .section-toggle svg,
-  .toggle-button svg,
   .expand-btn {
     display: none !important;
   }
