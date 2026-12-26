@@ -16,7 +16,7 @@ export function extractParagraphs(html: string): string[] {
 }
 
 /** Kriterierna per betygssteg och det största antalet stycken i något steg. */
-export function buildGradeMap(requirements: { text: string; gradeStep?: string }[] = []) {
+export function buildGradeMap(requirements: { text: string; gradeStep: string }[] = []) {
   const gradeMap: GradeMap = { E: { paragraphs: [] }, C: { paragraphs: [] }, A: { paragraphs: [] } };
   for (const req of requirements) {
     const step = req.gradeStep as GradeStep;
