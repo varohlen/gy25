@@ -78,7 +78,9 @@ docs/                           Planer för API v2 och AI-interoperabilitet
 - Bevara URL-strukturen. Ämnes- och kurskoder blir gemener i genererade URL:er.
 - GY25-nivåer använder fortfarande fältet `courses` och parametern `[courseCode]`.
 - Uppdatera läroplansdata via `fetch-data`; synken hämtar nya ämnen och ämnen med
-  ändrat `modifiedDate`, och tar bort lokala ämnesfiler som saknas i API-listan.
+  ändrat `modifiedDate`, och tar bort lokala GY25-filer som saknas i API-listan.
+- GY11-ämnen tas aldrig bort av synken, inte ens med `--allow-removals`. De löper ut i juni 2030 och ligger sedan
+  kvar som historik (beslut i VIK-173).
 - Synken stannar utan att spara något om syfte, centralt innehåll, betygskriterier eller en nivå försvinner eller
   krymper till under hälften. Det har varit fel i API:t båda gångerna det hänt (ATVO, NATV). Visa användaren vad som
   saknas. Kör om med `pnpm fetch-data --skip=NATV` för att behålla den lokala versionen och synka resten, eller med

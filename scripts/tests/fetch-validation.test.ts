@@ -113,6 +113,28 @@ test("borttagningar inom taket och giltig metadata skrivs som vanligt", () => {
   }
 });
 
+test("GY11-ämnen som löper ut ligger kvar, även med --allow-removals", () => {
+  const gy11 = ["GYAA", "GYAB", "GYAC", "GYAD", "GYAE", "GYAF", "GYAG"];
+  const env = createSandbox({ gy11: subjects(gy11), gy25: subjects(GY25) });
+  try {
+    // Sex av sju saknas i svaret, alltså fler än taket för borttagningar.
+    const api: MockApi = { ...validApi(), gy11: list([subject("GYAA")]) };
+    for (const args of [[], ["--allow-removals"]]) {
+      const result = env.sync(api, args);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Behålls som historik.*GYAB, GYAC, GYAD, GYAE, GYAF, GYAG/);
+      for (const code of gy11) {
+        assert.deepEqual(env.read(`src/content/gy11-subjects/${code}.json`), subject(code));
+      }
+      const report = env.read("scripts/state/fetch-report-latest.json");
+      assert.deepEqual(report.versions.gy11.removedCodes, []);
+      assert.equal(report.hadChanges, false, "ett utgånget GY11-ämne är ingen innehållsändring");
+    }
+  } finally {
+    env.cleanup();
+  }
+});
+
 const LONG = "En punkt i det centrala innehållet som beskriver vad undervisningen ska behandla. ".repeat(10);
 const full = (code: string, date?: string): Subject => ({
   ...subject(code, date),

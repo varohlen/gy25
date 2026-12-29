@@ -21,6 +21,8 @@ interface VersionCheck {
   added: Array<{ code: string; name?: string }>;
   changed: Array<{ code: string; name?: string; localModifiedDate: string; liveModifiedDate: string }>;
   removed: Array<{ code: string }>;
+  /** GY11-ämnen som ligger kvar som historik. Räknas inte som en ändring. */
+  kept: Array<{ code: string }>;
 }
 
 async function checkVersion(version: VersionKey): Promise<VersionCheck> {
@@ -29,7 +31,7 @@ async function checkVersion(version: VersionKey): Promise<VersionCheck> {
   if (local.size === 0) {
     throw new Error(`${version.toUpperCase()}: hittade inga lokala ämnen. Kör kommandot från repots rot.`);
   }
-  const diff = diffSubjects(subjects, local);
+  const diff = diffSubjects(version, subjects, local);
 
   const byCode = (a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code);
   return {
@@ -46,6 +48,7 @@ async function checkVersion(version: VersionKey): Promise<VersionCheck> {
       }))
       .sort(byCode),
     removed: diff.removed.map(({ code }) => ({ code })).sort(byCode),
+    kept: diff.kept.map(({ code }) => ({ code })).sort(byCode),
   };
 }
 
@@ -63,6 +66,9 @@ function formatText(results: VersionCheck[], hasUpdates: boolean): string {
     }
     for (const item of result.removed) {
       lines.push(`  - ${item.code} (finns inte längre i API-listan)`);
+    }
+    if (result.kept.length > 0) {
+      lines.push(`  Behålls som historik: ${result.kept.map(item => item.code).join(', ')}`);
     }
   }
   lines.push('');
