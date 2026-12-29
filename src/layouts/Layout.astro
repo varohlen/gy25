@@ -21,11 +21,12 @@ const imageUrl = new URL('/og-image.png', site).href;
 const imageAlt = 'GY25.se – Skolverkets ämnesplaner, lättare att läsa';
 
 // Huvudmenyn. Aktiv länk: aria-current och bakgrund med minst 4.5:1 mot vit text.
+// Grönt är GY25 och blått är GY11, se utils/version-colors.ts. Övriga sidor är grå.
 const navLinks = [
   { href: '/gy25/', label: 'Ämnen och nivåer', active: 'bg-emerald-700 hover:bg-emerald-800' },
-  { href: '/gy11/', label: 'GY11', active: 'bg-emerald-700 hover:bg-emerald-800' },
-  { href: '/compare/', label: 'Jämför med GY11', active: 'bg-blue-600 hover:bg-blue-700' },
-  { href: '/andringar/', label: 'Ändringar', active: 'bg-emerald-700 hover:bg-emerald-800' },
+  { href: '/gy11/', label: 'GY11', active: 'bg-blue-700 hover:bg-blue-800' },
+  { href: '/compare/', label: 'Jämför med GY11', active: 'bg-slate-700 hover:bg-slate-800' },
+  { href: '/andringar/', label: 'Ändringar', active: 'bg-slate-700 hover:bg-slate-800' },
 ].map((link) => {
   // href slutar alltid med snedstreck; jämför utan det så att /gy25 och /gy25/ räknas lika.
   const base = link.href.replace(/\/$/, '');
@@ -70,7 +71,7 @@ const navLinks = [
     
     <!-- Additional Meta -->
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="author" content="Viktor Arohlén" />
     <meta name="keywords" content="GY25, gymnasiereform, ämnesbetyg, gymnasieskolan, skolverket, gy11" />
     <!-- Fonts: self-hostade via @fontsource-variable (importerade ovan) -->
@@ -78,7 +79,7 @@ const navLinks = [
   <body class="min-h-screen bg-gray-50 flex flex-col font-body">
     <a
       href="#huvudinnehall"
-      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-gray-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-700"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-gray-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-slate-700"
     >
       Hoppa till innehåll
     </a>
@@ -132,7 +133,7 @@ const navLinks = [
             </div>
             <p class="text-sm text-gray-600">
               Ett verktyg för att utforska den nya gymnasiereformen.
-              Data från <a href="https://www.skolverket.se" class="text-emerald-700 hover:text-emerald-800 underline" target="_blank" rel="noopener noreferrer">Skolverket</a>.
+              Data från <a href="https://www.skolverket.se" class="text-slate-700 hover:text-slate-900 underline" target="_blank" rel="noopener noreferrer">Skolverket</a>.
             </p>
           </div>
 

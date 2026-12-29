@@ -26,7 +26,7 @@ const subjectHref = `/gy25/${subject.data.code.toLowerCase()}/`;
         {subject.data.name} - {course.name}
       </h1>
       {course.points && (
-        <span class="flex-shrink-0 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+        <span class="flex-shrink-0 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm">
           {course.points} poäng
         </span>
       )}
@@ -47,7 +47,7 @@ const subjectHref = `/gy25/${subject.data.code.toLowerCase()}/`;
   <!-- Section 3: Knowledge Requirements -->
   {subject.data.knowledgeRequirements && (
     <p class="text-gray-700 px-1">
-      Betygskriterierna gäller för ämnet <a href={subjectHref} class="text-blue-700 underline hover:text-blue-900">{subject.data.name}</a> som helhet (ämnesbetyg) och omfattar de nivåer eleven läst.
+      Betygskriterierna gäller för ämnet <a href={subjectHref} class="text-emerald-700 underline hover:text-emerald-900">{subject.data.name}</a> som helhet (ämnesbetyg) och omfattar de nivåer eleven läst.
     </p>
   )}
   {subject.data.knowledgeRequirements && (
@@ -75,7 +75,7 @@ const subjectHref = `/gy25/${subject.data.code.toLowerCase()}/`;
                   href={`/gy25/${subject.data.code.toLowerCase()}/${relatedCourse.code.toLowerCase()}/`}
                   class="group"
                 >
-                  <h3 class="text-lg font-medium text-gray-900 group-hover:text-blue-600">
+                  <h3 class="text-lg font-medium text-gray-900 group-hover:text-emerald-700">
                     {relatedCourse.name}
                   </h3>
                 </a>

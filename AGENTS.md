@@ -95,6 +95,9 @@ docs/                           Planer för API v2 och AI-interoperabilitet
   en branch-preview räcker inte som slutförd publicering.
 - Korten i de långa listorna har klassen `list-card` eller `list-row` (`src/styles/tailwind.css`), så att webbläsaren hoppar
   över dem utanför skärmen. Mät om höjden där om korten ändras, annars hamnar tillbakaknappen fel.
+- Färger: blått betyder GY11 och grönt betyder GY25 (`src/utils/version-colors.ts`). Allt annat är grått, även länkar och
+  knappar på sidor som gäller båda. Skriv alltid ut GY11 eller GY25 också, så att skillnaden inte bara syns genom färgen.
+  Ämneskategorier visas som text. Ett test vaktar färgerna.
 - Webbplatsändringar dokumenteras i `src/content/site-changelog/` enligt schemat
   i `src/content.config.ts`. API-historik kommer från datasynkens tillståndsfiler.
 - Det finns ingen automatisk datasynk. En schemalagd T3-uppgift på server1 kör

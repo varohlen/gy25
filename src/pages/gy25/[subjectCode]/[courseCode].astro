@@ -57,7 +57,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
     <div class="mb-8 flex justify-between items-center print:hidden">
       <a 
         href="/gy25/courses/"
-        class="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm font-medium"
+        class="text-emerald-700 hover:text-emerald-800 flex items-center gap-1 text-sm font-medium"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -67,7 +67,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 
       <a 
         href={`/gy25/${subject.data.code.toLowerCase()}/`}
-        class="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm font-medium"
+        class="text-emerald-700 hover:text-emerald-800 flex items-center gap-1 text-sm font-medium"
       >
         Till ämnet {subject.data.name}
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -101,7 +101,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
           <div>
             <p>Nivån eller ämnet ändrades hos Skolverket vid den senaste innehållsuppdateringen.</p>
           </div>
-          <a href={`/andringar/innehall/#${subject.data.code.toLowerCase()}`} class="font-medium text-blue-700 hover:text-blue-800">
+          <a href={`/andringar/innehall/#${subject.data.code.toLowerCase()}`} class="font-medium text-emerald-700 hover:text-emerald-800">
             Se ändringar
           </a>
         </div>

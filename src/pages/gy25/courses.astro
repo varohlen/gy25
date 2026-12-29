@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import ListLayout from '../../layouts/ListLayout.astro';
-import { gy25SubjectBg } from '../../utils/subject-colors';
+import { versionColors } from '../../utils/version-colors';
 import { validityBadge, badgeClasses } from '../../utils/validity';
 
 const subjects = await getCollection('gy25-subjects');
@@ -59,12 +59,15 @@ let currentSubject = '';
           <>
           {isNewSubject && currentSubjectData && (
             <div
-              class={`${gy25SubjectBg(currentSubjectData.data.categories)} rounded-t-lg px-4 py-3 border-b border-gray-200 shadow-sm mt-8 first:mt-0`}
+              class={`${versionColors.gy25.header} rounded-t-lg px-4 py-3 border-b border-gray-200 shadow-sm mt-8 first:mt-0`}
               data-search-heading={course.subjectCode}
             >
               <h2 class="text-lg font-semibold text-gray-900">
                 {course.subjectName} <span class="text-sm font-mono font-normal text-gray-600">{course.subjectCode}</span>
               </h2>
+              {currentSubjectData.data.categories && (
+                <p class="text-sm text-gray-600">{currentSubjectData.data.categories.map((c) => c.name).join(' · ')}</p>
+              )}
               {badge && (
                 <p class={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium ${badgeClasses[badge.tone]}`}>{badge.label}</p>
               )}
@@ -82,7 +85,7 @@ let currentSubject = '';
                     href={`/gy25/${course.subjectCode.toLowerCase()}/${course.code.toLowerCase()}/`}
                     class="group"
                   >
-                    <h3 class="text-base font-medium text-gray-900 group-hover:text-blue-600">
+                    <h3 class="text-base font-medium text-gray-900 group-hover:text-emerald-700">
                       {course.name}
                     </h3>
                   </a>
