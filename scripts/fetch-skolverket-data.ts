@@ -12,6 +12,7 @@
  * Skydd mot trasiga API-svar: ämneslistan valideras innan något skrivs, och en
  * version får som mest ta bort max(5, 2 % av de lokala ämnena) per körning.
  * Fler borttagningar avbryter versionen med fel, om inte --allow-removals anges.
+ * GY11-ämnen tas aldrig bort, inte ens med --allow-removals, se diffSubjects.
  * Synken stannar också om syfte, centralt innehåll, betygskriterier eller en nivå
  * försvinner eller krymper kraftigt i ett ämne, se lib/content-loss.ts.
  * Vid fel sparas inga ämnen, och rapporten som sajten läser "Senast hämtad" från ändras inte.
@@ -168,12 +169,15 @@ async function processVersion(
   const { subjects: liveSubjects } = knownList ?? (await fetchSubjectList(version));
 
   const localSubjects = await loadLocalSubjects(version);
-  const diff = diffSubjects(liveSubjects, localSubjects);
+  const diff = diffSubjects(version, liveSubjects, localSubjects);
   const notSkipped = (subject: { code: string }) => !SKIP.has(subject.code);
   const added = diff.added.filter(notSkipped);
   const changed = diff.changed.filter(notSkipped);
   const toRemove = diff.removed.filter(notSkipped);
   const toFetch = [...added, ...changed];
+  if (diff.kept.length > 0) {
+    console.log(`Behålls som historik, finns inte längre i API-listan: ${diff.kept.map(subject => subject.code).sort().join(', ')}`);
+  }
 
   const removalLimit = getRemovalLimit(localSubjects.size);
   if (toRemove.length > removalLimit && !ALLOW_REMOVALS) {

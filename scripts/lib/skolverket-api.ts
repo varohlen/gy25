@@ -39,6 +39,8 @@ export interface SubjectDiff {
   added: SubjectSummary[];
   changed: SubjectSummary[];
   removed: LocalSubject[];
+  /** GY11-ämnen som saknas i API-listan men ligger kvar som historik. */
+  kept: LocalSubject[];
 }
 
 function listUrl(version: VersionKey): string {
@@ -168,14 +170,20 @@ export async function loadLocalSubjects(version: VersionKey): Promise<Map<string
   return result;
 }
 
-export function diffSubjects(live: SubjectSummary[], local: Map<string, LocalSubject>): SubjectDiff {
+/**
+ * GY11-ämnen räknas aldrig som borttagna. Skolverkets lista innehåller bara gällande ämnesplaner,
+ * och GY11 löper ut i juni 2030. Efter det ska ämnena ligga kvar som historik.
+ */
+export function diffSubjects(version: VersionKey, live: SubjectSummary[], local: Map<string, LocalSubject>): SubjectDiff {
   const liveCodes = new Set(live.map(subject => subject.code));
+  const missing = [...local.values()].filter(subject => !liveCodes.has(subject.code));
   return {
     added: live.filter(subject => !local.has(subject.code)),
     changed: live.filter(subject => {
       const known = local.get(subject.code);
       return known !== undefined && known.modifiedDate !== (subject.modifiedDate ?? '');
     }),
-    removed: [...local.values()].filter(subject => !liveCodes.has(subject.code)),
+    removed: version === 'gy11' ? [] : missing,
+    kept: version === 'gy11' ? missing : [],
   };
 }

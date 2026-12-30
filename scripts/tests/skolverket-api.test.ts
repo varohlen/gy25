@@ -59,11 +59,11 @@ test("ett fel som består ger upp efter fyra försök", async () => {
 type Amne = { code: string; name?: string; modifiedDate: string };
 const amne = (code: string, modifiedDate = "2026-09-01"): Amne => ({ code, name: `Ämne ${code}`, modifiedDate });
 
-/** Kör `check-updates --json` i en egen katalog. GY11 är alltid oförändrat. */
-function kontrollera(lokalt: Amne[], hosSkolverket: Amne[], extra: Record<string, unknown> = {}) {
+/** Kör `check-updates --json` i en egen katalog. Hos Skolverket finns GY11-ämnet GYAA. */
+function kontrollera(lokalt: Amne[], hosSkolverket: Amne[], extra: Record<string, unknown> = {}, lokaltGy11 = [amne("GYAA")]) {
   const cwd = mkdtempSync(path.join(os.tmpdir(), "gy25-check-updates-"));
   try {
-    for (const [mapp, amnen] of [["gy11", [amne("GYAA")]], ["gy25", lokalt]] as const) {
+    for (const [mapp, amnen] of [["gy11", lokaltGy11], ["gy25", lokalt]] as const) {
       const dir = path.join(cwd, `src/content/${mapp}-subjects`);
       mkdirSync(dir, { recursive: true });
       for (const a of amnen) writeFileSync(path.join(dir, `${a.code}.json`), JSON.stringify(a));
@@ -90,6 +90,13 @@ test("check-updates: inga ändringar ger 0, ändringar ger 2", () => {
   assert.deepEqual(added, [{ code: "CCCC", name: "Ämne CCCC" }]);
   assert.deepEqual(changed, [{ code: "AAAA", name: "Ämne AAAA", localModifiedDate: "2026-09-01", liveModifiedDate: "2026-11-11" }]);
   assert.deepEqual(removed, [{ code: "BBBB" }]);
+});
+
+test("check-updates: ett GY11-ämne som löpt ut är ingen ändring", () => {
+  const { kod, svar } = kontrollera([amne("AAAA")], [amne("AAAA")], {}, [amne("GYAA"), amne("GYAB")]);
+  assert.equal(kod, 0);
+  assert.deepEqual(svar.versions[0].removed, []);
+  assert.deepEqual(svar.versions[0].kept, [{ code: "GYAB" }]);
 });
 
 test("check-updates godkänner inte ett svar som synken stoppar", () => {
