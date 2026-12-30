@@ -32,7 +32,7 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
           aria-current={activeView === 'subjects' ? 'page' : undefined}
           class={`px-4 py-2 rounded-lg transition-colors ${
             activeView === 'subjects'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-slate-700 text-white'
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
@@ -43,7 +43,7 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
           aria-current={activeView === 'courses' ? 'page' : undefined}
           class={`px-4 py-2 rounded-lg transition-colors ${
             activeView === 'courses'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-slate-700 text-white'
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
@@ -64,13 +64,13 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
       <div class="grid grid-cols-2 gap-2 md:gap-8">
         <!-- GY11 Side -->
         <div>
-          <h2 class="text-xs md:text-sm font-medium text-blue-600 mb-1 md:mb-3 uppercase tracking-wide">GY11</h2>
+          <h2 class="text-xs md:text-sm font-medium text-blue-700 mb-1 md:mb-3 uppercase tracking-wide">GY11</h2>
           <div id="gy11-preview" class="hidden">
             <div class="rounded-lg shadow-sm p-2 pr-9 md:p-6 md:pr-10 bg-blue-50 relative">
               <button
                 type="button"
                 data-remove="gy11"
-                class="absolute top-1 right-1 md:top-2 md:right-2 p-1 rounded text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                class="absolute top-1 right-1 md:top-2 md:right-2 p-1 rounded text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-700"
                 aria-label="Ta bort valet i GY11"
               >
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -92,13 +92,13 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
 
         <!-- GY25 Side -->
         <div>
-          <h2 class="text-xs md:text-sm font-medium text-emerald-600 mb-1 md:mb-3 uppercase tracking-wide">GY25</h2>
+          <h2 class="text-xs md:text-sm font-medium text-emerald-700 mb-1 md:mb-3 uppercase tracking-wide">GY25</h2>
           <div id="gy25-preview" class="hidden">
             <div class="rounded-lg shadow-sm p-2 pr-9 md:p-6 md:pr-10 bg-emerald-50 relative">
               <button
                 type="button"
                 data-remove="gy25"
-                class="absolute top-1 right-1 md:top-2 md:right-2 p-1 rounded text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                class="absolute top-1 right-1 md:top-2 md:right-2 p-1 rounded text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-700"
                 aria-label="Ta bort valet i GY25"
               >
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -124,7 +124,7 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
         <button
           type="button"
           id="compare-button"
-          class="w-full md:w-auto bg-blue-600 text-white px-8 py-2 md:py-3 rounded-lg shadow-lg hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium text-base md:text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          class="w-full md:w-auto bg-slate-700 text-white px-8 py-2 md:py-3 rounded-lg shadow-lg hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium text-base md:text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
           disabled
         >
           Jämför
@@ -140,7 +140,7 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
           type="search"
           id="search-input"
           placeholder="Sök..."
-          class="w-full px-4 py-3 text-lg rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+          class="w-full px-4 py-3 text-lg rounded-lg border border-gray-300 focus:ring-2 focus:ring-slate-600 focus:border-slate-600 outline-none"
         />
         <svg
           class="absolute right-4 top-3.5 w-6 h-6 text-gray-400"
@@ -173,19 +173,19 @@ const searchLabel = activeView === 'subjects' ? 'Sök ämne' : 'Sök kurs eller 
     @apply w-full text-left rounded-lg shadow-sm p-6 transition-shadow hover:shadow-md;
   }
   .compare-card:focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-blue-700;
+    @apply outline outline-2 outline-offset-2 outline-slate-700;
   }
   .compare-card.gy11-card {
     @apply bg-blue-50 hover:bg-blue-100;
   }
   .compare-card.gy11-card[aria-pressed="true"] {
-    @apply ring-2 ring-blue-500 bg-blue-100;
+    @apply ring-2 ring-blue-700 bg-blue-100;
   }
   .compare-card.gy25-card {
     @apply bg-emerald-50 hover:bg-emerald-100;
   }
   .compare-card.gy25-card[aria-pressed="true"] {
-    @apply ring-2 ring-emerald-500 bg-emerald-100;
+    @apply ring-2 ring-emerald-700 bg-emerald-100;
   }
 </style>
 

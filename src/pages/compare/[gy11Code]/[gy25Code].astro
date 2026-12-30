@@ -69,7 +69,7 @@ const pageDescription = subjects
     <div class="mb-8">
       <a 
         href={subjects ? "/compare/" : "/compare/courses/"}
-        class="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm font-medium"
+        class="text-slate-700 hover:text-slate-900 flex items-center gap-1 text-sm font-medium"
       >
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -88,8 +88,8 @@ const pageDescription = subjects
       <>
         <!-- Subject Headers -->
         <div class="grid md:grid-cols-2 gap-8 mb-8">
-          <div class="text-xl font-semibold text-blue-600 text-center">GY11</div>
-          <div class="text-xl font-semibold text-emerald-600 text-center">GY25</div>
+          <div class="text-xl font-semibold text-blue-700 text-center">GY11</div>
+          <div class="text-xl font-semibold text-emerald-700 text-center">GY25</div>
         </div>
 
         <!-- Subject Sections -->
@@ -97,11 +97,11 @@ const pageDescription = subjects
           <div class="mb-8">
             <div class="grid md:grid-cols-2 gap-8">
               <div>
-                <h2 class="text-lg font-medium text-blue-600 mb-4">{section.title}</h2>
+                <h2 class="text-lg font-medium text-blue-700 mb-4">GY11 · {section.title}</h2>
                 <GY11SubjectSection subject={subjects.gy11} section={section.id} />
               </div>
               <div>
-                <h2 class="text-lg font-medium text-emerald-600 mb-4">{section.title}</h2>
+                <h2 class="text-lg font-medium text-emerald-700 mb-4">GY25 · {section.title}</h2>
                 <GY25SubjectSection subject={subjects.gy25} section={section.id} />
               </div>
             </div>
@@ -113,13 +113,13 @@ const pageDescription = subjects
         <!-- Course Headers -->
         <div class="grid md:grid-cols-2 gap-8 mb-8">
           <div class="space-y-2 text-center">
-            <div class="text-xl font-semibold text-blue-600">{courses.gy11.name}</div>
+            <div class="text-xl font-semibold text-blue-700">GY11 · {courses.gy11.name}</div>
             <div class="text-gray-500">{courses.gy11.code}</div>
             <div class="text-sm text-gray-600">Från ämnet {courses.gy11.subject.name}</div>
             {courses.gy11.points && <div class="text-sm text-gray-600">{courses.gy11.points}p</div>}
           </div>
           <div class="space-y-2 text-center">
-            <div class="text-xl font-semibold text-emerald-600">{courses.gy25.name}</div>
+            <div class="text-xl font-semibold text-emerald-700">GY25 · {courses.gy25.name}</div>
             <div class="text-gray-500">{courses.gy25.code}</div>
             <div class="text-sm text-gray-600">Från ämnet {courses.gy25.subject.name}</div>
             {courses.gy25.points && <div class="text-sm text-gray-600">{courses.gy25.points}p</div>}

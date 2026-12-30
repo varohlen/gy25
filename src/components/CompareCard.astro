@@ -1,5 +1,7 @@
 ---
 /** Ett valbart kort i jämförelseväljaren. Skriptet i CompareLayout läser data-attributen. */
+import { versionColors } from '../utils/version-colors';
+
 interface Props {
   version: 'gy11' | 'gy25';
   code: string;
@@ -28,7 +30,9 @@ const { version, code, name, points, count, badge } = Astro.props;
   data-count={count}
 >
   <span class="block font-medium text-lg">{name}</span>
-  <span class="block text-gray-500">{code}</span>
+  <span class="block text-gray-600">
+    <span class={`font-semibold ${versionColors[version].text}`}>{version.toUpperCase()}</span> · {code}
+  </span>
   {badge && (
     <span class="mt-2 inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-white">
       {badge}

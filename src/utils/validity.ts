@@ -48,6 +48,6 @@ export function validityBadge(
 
 export const badgeClasses: Record<ValidityBadge['tone'], string> = {
   ending: 'bg-amber-100 text-amber-900',
-  upcoming: 'bg-sky-100 text-sky-900',
+  upcoming: 'bg-white text-gray-900',
   neutral: 'bg-white/75 text-gray-700',
 };

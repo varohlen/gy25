@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import ListLayout from '../../layouts/ListLayout.astro';
-import { gy11SubjectBg } from '../../utils/subject-colors';
+import { versionColors } from '../../utils/version-colors';
 import { pluralize } from '../../utils/plural';
 
 const subjects = await getCollection('gy11-subjects');
@@ -21,7 +21,7 @@ subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
         .toLowerCase();
 
       return (
-        <div class={`rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${gy11SubjectBg(subject.data.categories)}`} data-search={searchTerms}>
+        <div class={`rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${versionColors.gy11.card}`} data-search={searchTerms}>
           <div class="flex justify-between items-start mb-3">
             <div class="flex-grow">
               <div class="flex items-baseline gap-3 mb-1">
@@ -30,7 +30,7 @@ subjects.sort((a, b) => a.data.name.localeCompare(b.data.name, 'sv-SE'));
                 </a>
                 <span class="text-sm font-mono text-gray-600">{subject.data.code}</span>
               </div>
-              <p class="text-sm text-gray-600">{pluralize(subject.data.courses?.length ?? 0, 'kurs')}</p>
+              <p class="text-sm text-gray-600">{[pluralize(subject.data.courses?.length ?? 0, 'kurs'), ...(subject.data.categories ?? []).map((c) => c.name)].join(' · ')}</p>
             </div>
           </div>
           <p class="text-xs text-gray-500 mt-auto">GY11</p>

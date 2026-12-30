@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { after, before, test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { getViteConfig } from "astro/config";
 import { hashTargetId } from "../../src/scripts/open-hash-target";
 import { selectionDetails } from "../../src/scripts/selection-details";
@@ -74,4 +76,19 @@ test("nivåsidan lovar inte fler nivåer när ämnet bara har en", async () => {
 
 test("punkterna i nivåöversikten ligger direkt i listan", async () => {
   assert.match(await render("gy25subject", { subject: subject([level(1)]) }), /<ul><li>Nivå 1, 100 poäng\.<\/li><\/ul>/);
+});
+
+test("blått används bara för GY11 och grönt bara för GY25", () => {
+  const src = fileURLToPath(new URL("../../src/", import.meta.url));
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((file) => /\.(astro|ts)$/.test(file));
+  const blue = /-(blue|sky|indigo|cyan)-\d/;
+  const green = /-(emerald|green|teal|lime)-\d/;
+  // Sidor och delar som visar båda läroplanerna. Resten är GY11, GY25 eller neutrala.
+  const both = ["utils/version-colors.ts", "layouts/Layout.astro", "layouts/CompareLayout.astro", "components/WhichCurriculum.astro", "pages/index.astro", "pages/compare/"];
+  for (const file of files.filter((name) => !both.some((part) => name.startsWith(part)))) {
+    const text = readFileSync(path.join(src, file), "utf8");
+    if (!/gy11/i.test(file)) assert.doesNotMatch(text, blue, `${file} är inte GY11 men har blå färg`);
+    // Ändringsloggen för innehåll visar bara GY25.
+    if (!/gy25/i.test(file) && file !== "pages/andringar/innehall.astro") assert.doesNotMatch(text, green, `${file} är inte GY25 men har grön färg`);
+  }
 });

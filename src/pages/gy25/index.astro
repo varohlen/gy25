@@ -2,7 +2,7 @@
 import { safeHtml } from '../../utils/sanitize-html';
 import { getCollection } from 'astro:content';
 import ListLayout from '../../layouts/ListLayout.astro';
-import { gy25SubjectBg } from '../../utils/subject-colors';
+import { versionColors } from '../../utils/version-colors';
 import { validityBadge, badgeClasses } from '../../utils/validity';
 import { pluralize } from '../../utils/plural';
 
@@ -25,26 +25,22 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
   searchPlaceholder="Sök på ämne eller ämneskod..."
 >
   <details class="mb-6 rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-700">
-    <summary class="cursor-pointer font-medium text-gray-900">Vad betyder färgerna och kategorierna?</summary>
+    <summary class="cursor-pointer font-medium text-gray-900">Vad betyder kategorierna?</summary>
     <p class="mt-3">
-      Kortens färg visar vilken kategori Skolverket har gett ämnet. Kategorierna hänger ihop med
+      På varje kort står vilken kategori Skolverket har gett ämnet. Kategorierna hänger ihop med
       reglerna för vilka lärare som är behöriga att undervisa i ämnet.
     </p>
     <ul class="mt-3 space-y-2">
-      <li class="flex items-start gap-2">
-        <span class="mt-0.5 inline-block h-4 w-4 flex-shrink-0 rounded border border-emerald-200 bg-emerald-50" aria-hidden="true"></span>
-        <span><strong>Kapitel 4-ämne:</strong> ett av de undervisningsämnen som räknas upp i 4 kap. förordningen (2021:1335) om utbildning till lärare och förskollärare, till exempel engelska, fysik och historia.</span>
+      <li>
+        <strong>Kapitel 4-ämne:</strong> ett av de undervisningsämnen som räknas upp i 4 kap. förordningen (2021:1335) om utbildning till lärare och förskollärare, till exempel engelska, fysik och historia.
       </li>
-      <li class="flex items-start gap-2">
-        <span class="mt-0.5 inline-block h-4 w-4 flex-shrink-0 rounded border border-blue-200 bg-blue-50" aria-hidden="true"></span>
-        <span><strong>Yrkesämne:</strong> ett ämne inom yrkesutbildningen, där läraren behöver relevanta yrkeskunskaper.</span>
+      <li>
+        <strong>Yrkesämne:</strong> ett ämne inom yrkesutbildningen, där läraren behöver relevanta yrkeskunskaper.
       </li>
-      <li class="flex items-start gap-2">
-        <span class="mt-0.5 inline-block h-4 w-4 flex-shrink-0 rounded border border-orange-200 bg-orange-50" aria-hidden="true"></span>
-        <span><strong>Vissa ämne:</strong> ett ämne där Skolverket bestämmer vilken kompetens som är relevant för att undervisa (SKOLFS 2024:600), till exempel akrobatik och artificiell intelligens.</span>
+      <li>
+        <strong>Vissa ämne:</strong> ett ämne där Skolverket bestämmer vilken kompetens som är relevant för att undervisa (SKOLFS 2024:600), till exempel akrobatik och artificiell intelligens.
       </li>
     </ul>
-    <p class="mt-3 text-xs text-gray-500">Kategorin visas på kortet när du fäller ut det.</p>
   </details>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 [--list-card-height:5.75rem]">
@@ -62,7 +58,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
 
       return (
         <div 
-          class={`min-w-0 rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${gy25SubjectBg(subject.data.categories, { hover: true })}`}
+          class={`min-w-0 rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow h-full flex flex-col subject-card list-card ${versionColors.gy25.card}`}
           data-search={searchTerms}
         >
           <div class="flex justify-between items-start gap-2 mb-4">
@@ -72,7 +68,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
                   href={`/gy25/${subject.data.code.toLowerCase()}/`}
                   class="group min-w-0"
                 >
-                  <h2 class="text-lg font-semibold text-gray-900 group-hover:text-blue-600 break-words hyphens-auto">
+                  <h2 class="text-lg font-semibold text-gray-900 group-hover:text-emerald-700 break-words hyphens-auto">
                     {subject.data.name}
                   </h2>
                 </a>
@@ -80,7 +76,7 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
               </div>
               {subject.data.courses && (
                 <p class="text-sm text-gray-600">
-                  {pluralize(subject.data.courses.length, 'nivå')}
+                  {[pluralize(subject.data.courses.length, 'nivå'), ...(subject.data.categories ?? []).map((c) => c.name)].join(' · ')}
                 </p>
               )}
               {badge && (
@@ -124,22 +120,13 @@ subjects.forEach(s => nameCounts.set(s.data.name, (nameCounts.get(s.data.name) ?
                   {subject.data.courses.map((course) => (
                     <a 
                       href={`/gy25/${subject.data.code.toLowerCase()}/${course.code.toLowerCase()}/`}
-                      class="text-sm text-gray-600 hover:text-blue-600 flex items-center justify-between group"
+                      class="text-sm text-gray-600 hover:text-emerald-700 flex items-center justify-between group"
                     >
                       <span>{course.name}</span>
-                      <span class="font-mono ml-2 text-gray-600 group-hover:text-blue-600">{course.code}</span>
+                      <span class="font-mono ml-2 text-gray-600 group-hover:text-emerald-700">{course.code}</span>
                     </a>
                   ))}
                 </div>
-              </div>
-            )}
-            {subject.data.categories && (
-              <div class="flex flex-wrap gap-2">
-                {subject.data.categories.map((category) => (
-                  <span class="px-3 py-1 bg-white/75 rounded-full text-sm font-medium">
-                    {category.name}
-                  </span>
-                ))}
               </div>
             )}
           </div>

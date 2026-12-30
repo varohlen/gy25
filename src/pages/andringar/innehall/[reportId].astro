@@ -12,6 +12,7 @@ import {
     type ArchivedChangeReport,
 } from "../../../utils/changelog";
 import { pluralize } from "../../../utils/plural";
+import { versionColors } from "../../../utils/version-colors";
 
 export const getStaticPaths = (() =>
     loadArchivedChangeReports().map((archive) => ({
@@ -44,7 +45,7 @@ const detailLabels = {
     description={`Ändringar i Skolverkets ämnesplaner ${range}: ${entry.versions.gy25.changedCodes.length} ändrade GY25-ämnen och ${entry.versions.gy11.changedCodes.length} ändrade GY11-ämnen.`}
 >
     <div class="max-w-5xl mx-auto px-4 py-14">
-        <a href="/andringar/innehall/" class="text-sm font-medium text-blue-700 hover:text-blue-800">
+        <a href="/andringar/innehall/" class="text-sm font-medium text-slate-700 hover:text-slate-900">
             ← Alla innehållsuppdateringar
         </a>
         <h1 class="mt-5 text-3xl font-bold text-gray-900">Ändringsrapport</h1>
@@ -54,15 +55,15 @@ const detailLabels = {
             Ämneslänkarna leder till de nuvarande ämnesplanerna.
         </p>
         <div class="mt-6 grid gap-3 sm:grid-cols-3">
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                <p class="text-sm text-emerald-900">Hämtad av gy25.se</p>
-                <p class="mt-1 font-semibold text-emerald-950">{toSvDate(entry.recordedAt)}</p>
+            <div class="rounded-xl border border-slate-200 bg-white p-4">
+                <p class="text-sm text-slate-900">Hämtad av gy25.se</p>
+                <p class="mt-1 font-semibold text-slate-900">{toSvDate(entry.recordedAt)}</p>
             </div>
-            <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                <p class="text-sm text-blue-900">Skolverkets API-version</p>
-                <p class="mt-1 font-semibold text-blue-950">{entry.apiMetadata.apiVersion}</p>
+            <div class="rounded-xl border border-slate-200 bg-white p-4">
+                <p class="text-sm text-slate-900">Skolverkets API-version</p>
+                <p class="mt-1 font-semibold text-slate-900">{entry.apiMetadata.apiVersion}</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-4">
                 <p class="text-sm text-slate-700">API-version publicerad</p>
                 <p class="mt-1 font-semibold text-slate-900">{toSvDate(entry.apiMetadata.apiReleased)}</p>
             </div>
@@ -73,7 +74,7 @@ const detailLabels = {
                 Sök ämne eller ämneskod i denna uppdatering
             </label>
             <input id="archive-search" type="search" placeholder="Exempel: matematik, MATE, svenska..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 outline-none" />
+                class="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-slate-600 focus:ring-2 focus:ring-slate-600 outline-none" />
             <p id="archive-no-results" hidden class="mt-4 text-gray-600" role="status">Inga ämnen matchar din sökning.</p>
         </div>
 
@@ -107,7 +108,7 @@ const detailLabels = {
                                         <div>
                                             <h2 class="text-lg font-semibold text-gray-900">
                                                 {subjectNames[version].has(subject.code.toUpperCase()) ? (
-                                                    <a href={`/${version}/${subject.code.toLowerCase()}/`} class="hover:text-blue-700">
+                                                    <a href={`/${version}/${subject.code.toLowerCase()}/`} class={versionColors[version].hoverText}>
                                                         {subject.name ?? subject.code}
                                                     </a>
                                                 ) : subject.name ?? subject.code}
